@@ -1,0 +1,1672 @@
+{
+"topics": [
+{
+"id": "greetings",
+"title": "Greetings and basics",
+"tet_title": "Hasee malu",
+"intro": "Titles matter in Timor: add one to every greeting, e.g. Bondia, tiu. Men say obrigadu, women obrigada.",
+"phrases": [
+{
+"tet": "Bondia.",
+"en": "Good morning.",
+"note": "Until about 11:30am",
+"src": "Peace Corps course"
+},
+{
+"tet": "Botarde.",
+"en": "Good afternoon.",
+"note": "Until sunset",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bonoiti.",
+"en": "Good evening. / Good night.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bondia, senhór.",
+"en": "Good morning, sir.",
+"note": "Senhór/senhora for professionals and officials",
+"src": "Peace Corps course"
+},
+{
+"tet": "Botarde, tia.",
+"en": "Good afternoon, auntie.",
+"note": "Tiu/tia for older people with less formal education",
+"src": "tetun.org"
+},
+{
+"tet": "Ita di'ak ka lae?",
+"en": "How are you?",
+"note": "Literally 'you well or not?'",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u di'ak, obrigadu.",
+"en": "I'm well, thank you.",
+"note": "Women say obrigada",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ita naran saida?",
+"en": "What is your name?",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u naran Maria.",
+"en": "My name is Maria.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ita hosi ne'ebé?",
+"en": "Where are you from?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u hosi Austrália.",
+"en": "I'm from Australia.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ita bá ne'ebé?",
+"en": "Where are you going?",
+"note": "A common everyday greeting",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u bá uma.",
+"en": "I'm going home.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ita mai hosi ne'ebé?",
+"en": "Where have you come from?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Até logu.",
+"en": "See you later.",
+"note": "Later today",
+"src": "Peace Corps course"
+},
+{
+"tet": "Até amañá.",
+"en": "See you tomorrow.",
+"note": "Often used loosely for 'see you soon'",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Adeus.",
+"en": "Goodbye.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Lisensa.",
+"en": "Excuse me.",
+"note": "To pass by or ask permission",
+"src": "Peace Corps course"
+},
+{
+"tet": "Deskulpa.",
+"en": "Sorry.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Obrigadu barak.",
+"en": "Thank you very much.",
+"note": "Women say obrigada barak",
+"src": "Peace Corps course"
+},
+{
+"tet": "Sin.",
+"en": "Yes.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Lae.",
+"en": "No.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ita-Boot sira ne'e mai hosi distritu ne'ebé?",
+"en": "Which district do you come from?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Filme ne'e adaptadu husi livru.",
+"en": "This film is adapted from a book.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia naran Francisco, aliás Mausoko.",
+"en": "His name is Francisco, alias Mausoko.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami hosi Suai. Imi hosi ne'ebé?",
+"en": "We are from Suai. Where are you from?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Mario hetan asidente monu hosi uma leten.",
+"en": "Mario had an accident, he fell from the roof.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u bá kuru bee iha bee matan.",
+"en": "I'm going to fetch water from the spring/water source.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Bondia, señór.",
+"en": "Good morning, sir.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Bonoiti, maun.",
+"en": "Good evening/night, older brother.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Delegadu hosi Ministériu Saude mak sé?",
+"en": "Who is the delegate from the Ministry of Health?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia buka dezvia atensaun hosi problema ne'e.",
+"en": "He tried to steer attention away from this problem.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Sira hela dook hosi sidade.",
+"en": "They live far from the city.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hosi Dili.",
+"en": "I am from Dili.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "language",
+"title": "Understanding each other",
+"tet_title": "Aprende Tetun",
+"intro": "Timorese often switch between Tetun, Portuguese and Indonesian. Asking someone to slow down is always welcome.",
+"phrases": [
+{
+"tet": "Ha'u la komprende.",
+"en": "I don't understand.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u la hatene.",
+"en": "I don't know.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Favór ida, ko'alia neineik.",
+"en": "Please speak slowly.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Favór ida, hatete fali.",
+"en": "Please say it again.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ita ko'alia Inglés ka lae?",
+"en": "Do you speak English?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u ko'alia Tetun uitoan de'it.",
+"en": "I only speak a little Tetun.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ne'e naran saa?",
+"en": "What is this called?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u aprende Tetun.",
+"en": "I'm learning Tetun.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Loos.",
+"en": "That's right.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Sala.",
+"en": "That's wrong.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ko'alia Tetun.",
+"en": "Speak Tetun.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u la hatene bahasa.",
+"en": "I don't speak ('know') Indonesian.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia dehan saida?",
+"en": "What did he say?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami la komprende. Favór ida hatete fali.",
+"en": "We didn't understand. Please say it again.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Favór ida, ko'alia Tetun.",
+"en": "Please, speak Tetun.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u foin komesa aprende Tetun.",
+"en": "I have only just started learning Tetun.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ema balu kanta di'ak, maibé ko'alia gagu.",
+"en": "Some people sing well, but stutter when they speak.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia hatete saida?",
+"en": "What did he say?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami estuda Portugés. Imi estuda saida?",
+"en": "We are studying Portuguese. What are you studying?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "João hatene ko'alia Inglés.",
+"en": "João can (knows how to) speak English.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ita tenke ko'alia Tetun.",
+"en": "We (including you) must speak Tetun.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u-nia apá kapitaun militár iha tempu Portugés.",
+"en": "My dad was a military captain during Portuguese time.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Demokrásia katak ema hotu-hotu bele ko'alia.",
+"en": "Democracy means that everyone can speak.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "directions",
+"title": "Directions and places",
+"tet_title": "Hatudu dalan",
+"intro": "In Dili, directions are usually given by landmarks rather than street names.",
+"phrases": [
+{
+"tet": "Sentina iha ne'ebé?",
+"en": "Where is the toilet?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ospitál iha ne'ebé?",
+"en": "Where is the hospital?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Merkadu iha ne'ebé?",
+"en": "Where is the market?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Bá loos de'it.",
+"en": "Just go straight.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Fila ba liman karuk.",
+"en": "Turn left.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Fila ba liman loos.",
+"en": "Turn right.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Para iha ne'e.",
+"en": "Stop here.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Dook ka besik?",
+"en": "Is it far or near?",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Besik.",
+"en": "It's near.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Dook.",
+"en": "It's far.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Iha ne'ebá.",
+"en": "Over there.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Favór ida, hatudu dalan.",
+"en": "Please show me the way.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u lakon.",
+"en": "I'm lost.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Aban ha'u tenke bá Aileu.",
+"en": "Tomorrow I have to go to Aileu.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ema atus rua servisu iha ne'e.",
+"en": "Two hundred people work here.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u tenke la'o de'it, biar eskola dook.",
+"en": "I have to walk, even though the school is far away.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Loyola dada fuuk para atu halo been.",
+"en": "Loyola pressed her hair to make it straight.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ohin dadeer ha'u la bá servisu.",
+"en": "This morning I didn't go to work.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Bainhira ha'u bá festa, ha'u sempre dansa.",
+"en": "When I go to a party, I always dance.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Edifisiu Ministériu Finansa nian iha ne'ebé?",
+"en": "Where it the Ministry of Finance building?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Agrikultór sira presiza enxada atu fila rai.",
+"en": "The farmers need hoes to turn over the ground.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ina ohin la bá eskola, tanba moras.",
+"en": "Ina didn't go to school today, as she is sick.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Joana nia uma iha estrada.",
+"en": "Joana's house is beside the road.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "La'o tuir estrada ninin é!",
+"en": "Walk along the edge of the road, won't you!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Iha Timor, seidauk iha otél sinku estrelas.",
+"en": "In Timor there are not yet any five-star hotels.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "food",
+"title": "Food and drink",
+"tet_title": "Hahán no hemu",
+"intro": "When offered food, it is polite to accept at least a little.",
+"phrases": [
+{
+"tet": "Ha'u hamlaha.",
+"en": "I'm hungry.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hamrook.",
+"en": "I'm thirsty.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Mai ita han!",
+"en": "Let's eat!",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ita hakarak hemu saida?",
+"en": "What would you like to drink?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u hakarak hemu bee.",
+"en": "I'd like to drink water.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u hakarak kafé ida.",
+"en": "I'd like a coffee.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Bee ne'e moos ka lae?",
+"en": "Is this water clean?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u bosu ona.",
+"en": "I'm full.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "To'o ona!",
+"en": "That's enough!",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u gosta ida ne'e.",
+"en": "I like this one.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u la han na'an.",
+"en": "I don't eat meat.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u lakohi.",
+"en": "I don't want any.",
+"note": "People say lakohi, not 'la hakarak'",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ami uza ai-kait hodi ku'u kafé.",
+"en": "We use a hooked stick to pick coffee.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Koá dose baluk ida fó ha'u han.",
+"en": "Cut me a piece of cake to eat.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Modo ne'ebé moruk liu mak baria.",
+"en": "The bitterest vegetable is bitter gourd.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Helena hakarak hemu bee.",
+"en": "Helena wants to drink water.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u sona ikan ho mina bimoli de'it.",
+"en": "I am frying fish in palm oil.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Cok tiha ricecooker lai mak ita bá.",
+"en": "Plug in the rice cooker, and then we'll go.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Timor-leste esporta kafé barak ba iha Amérika.",
+"en": "Timor-Leste exports a lot of coffee to America.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u gosta han etu ho ikan tunu.",
+"en": "I like eating rice and roast fish.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia fakar bee ba rai.",
+"en": "He spilled water onto the ground (on purpose).",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u-nia tian fila modo atu han meudia.",
+"en": "My aunt is stir-frying vegetables/meat for lunch.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Agora dadauk, foos folin karun.",
+"en": "At present, rice is expensive.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Bebé hamlaha ona, ó tenke fó susu!",
+"en": "Baby is hungry, you have to breastfeed her!.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "shopping",
+"title": "Shopping and money",
+"tet_title": "Halo kompras",
+"intro": "Bargaining is normal for market produce, less so in shops.",
+"phrases": [
+{
+"tet": "Ne'e folin hira?",
+"en": "How much is this?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Hira?",
+"en": "How much?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Karun liu!",
+"en": "Too expensive!",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bele hatún folin ka lae?",
+"en": "Can you lower the price?",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u hakarak sosa ida ne'e.",
+"en": "I want to buy this one.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Iha ka lae?",
+"en": "Do you have any?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "La iha.",
+"en": "There isn't any.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u la iha osan.",
+"en": "I don't have any money.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Dolar ida.",
+"en": "One dollar.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Baratu.",
+"en": "It's cheap.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Telefone ne'e baratu loos. Nia kualidade oinsá?",
+"en": "This telephone is very cheap. What is its quality?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u la hetan doit metan ida!",
+"en": "I didn't get any money at all!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Sabaun ne'e folin hira?",
+"en": "How much does this soap cost?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Feto Lospalos folin todan.",
+"en": "(The bride price for) Lospalos women is high.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia hatama osan ba banku.",
+"en": "He deposited money in the bank.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia hola modo iha merkadu.",
+"en": "He bought vegetables at the market.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia sosa hena mesak karu-karu de'it.",
+"en": "She bought a variety of cloths, all of which are expensive.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Lori livru ne'e bá selu iha kasir.",
+"en": "Take these books and pay for them at the cashier.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "karun la halimar",
+"en": "very expensive",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Sé mak lamas tiha ha'u-nia osan?",
+"en": "Who took my money?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ema balu fa'an mantolun daan.",
+"en": "Some people sell boiled eggs.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ema balu fa'an manu-tolun daan.",
+"en": "Some people sell boiled eggs.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "numbers",
+"title": "Numbers and time",
+"tet_title": "Númeru ho oras",
+"intro": "Prices and times are often said with Portuguese or Indonesian numbers too.",
+"phrases": [
+{
+"tet": "ida, rua, tolu",
+"en": "one, two, three",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "haat, lima, neen",
+"en": "four, five, six",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "hitu, ualu, sia, sanulu",
+"en": "seven, eight, nine, ten",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "sanulu resin ida",
+"en": "eleven",
+"note": "Literally 'ten plus one'",
+"src": "Peace Corps course"
+},
+{
+"tet": "ruanulu",
+"en": "twenty",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "atus ida",
+"en": "one hundred",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Agora tuku hira?",
+"en": "What time is it now?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Agora tuku sanulu.",
+"en": "It's ten o'clock now.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ita tinan hira?",
+"en": "How old are you?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ohin",
+"en": "today",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Aban",
+"en": "tomorrow",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Horiseik",
+"en": "yesterday",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bainhira?",
+"en": "When?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ajenda ba enkontru aban nian oinsá?",
+"en": "What is the agenda for tomorrow’s meeting?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami sempre bá piknik iha anu novu.",
+"en": "We always go for a picnic on New Year’s day.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Aviaun ba Bali arranka tuku hira?",
+"en": "What time does the plane to Bali depart?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Saláriu fulan ne'e atrazu demais!",
+"en": "Salaries this month came out much too late!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ita treinu semana ida dala hira?",
+"en": "How many times a week do you train?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ohin dia sinku dé Marsu.",
+"en": "Today is the fifth of March.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ohin klubu rua ne'e empata.",
+"en": "The two teams drew today.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Uluk nia estuda iha Indonézia fulan hira?",
+"en": "How many months did he study in Indonesia?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Mestre hanorin full-time ka part-time?",
+"en": "Does the teacher teach full-time or part-time?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ohin ha'u sosa modo futun rua.",
+"en": "Today I bought two bunches of leafy vegetables.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Horiseik ha'u haree mana la'o hela.",
+"en": "Yesterday I saw you (older sister) walking.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Horiseik señora mai tuku hira?",
+"en": "What time did you (senhora) come yesterday?",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "health",
+"title": "Health and emergencies",
+"tet_title": "Saúde",
+"intro": "Moras covers 'sick', 'pain' and 'hurt': name the body part before it.",
+"phrases": [
+{
+"tet": "Ha'u moras.",
+"en": "I'm sick.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u ulun moras.",
+"en": "I have a headache.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u kabun moras.",
+"en": "I have a stomach ache.",
+"note": "Also used for diarrhoea",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u isin manas.",
+"en": "I have a fever.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u sente la di'ak.",
+"en": "I feel unwell.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u kole.",
+"en": "I'm tired.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u presiza doutór.",
+"en": "I need a doctor.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u presiza ai-moruk.",
+"en": "I need medicine.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Lori ha'u ba ospitál.",
+"en": "Take me to the hospital.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ajuda!",
+"en": "Help!",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ajuda ha'u!",
+"en": "Help me!",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bolu polísia!",
+"en": "Call the police!",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Nai, ida be Ita hadomi ne'e moras.",
+"en": "Lord, the one You love is sick.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Han modo daan di'ak ba saúde.",
+"en": "Eating boiled vegetables is good for one’s health.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Hemu ai-moruk ne'e, loron ida dala rua.",
+"en": "Take this medicine twice a day.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Parteira fó konsulta ema moras.",
+"en": "The nurse treats sick people.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nutrisaun di'ak importante ba ita nia saude.",
+"en": "Good nutrition is important for our health.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u rona katak Atino moras.",
+"en": "I heard that Atino is sick.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u-nia ain kanek, nune'e enfermeiru Pedro kurtivu.",
+"en": "I have a wound on my leg, so nurse Pedro dressed it.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Iha tempu udan ema barak moras malária.",
+"en": "Many people get sick with malaria during the rainy season.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ai-moruk ne'e perigu loos, la bele hemu.",
+"en": "This medicine is very dangerous, don't drink it!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Enfermeiru sei hasai raan.",
+"en": "The nurse will take blood.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hakarak sai doutór.",
+"en": "I want to become a doctor.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Pai bá kontrolu nia saúde iha Singapura.",
+"en": "Father went for a health checkup in Singapore.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "family",
+"title": "Family and people",
+"tet_title": "Família",
+"intro": "People will often ask about your family early on; it is friendly, not intrusive.",
+"phrases": [
+{
+"tet": "Ita iha oan ka lae?",
+"en": "Do you have children?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u iha oan na'in rua.",
+"en": "I have two children.",
+"note": "Na'in is the counter for people",
+"src": "Cross-checked"
+},
+{
+"tet": "Ita kaben ona ka seidauk?",
+"en": "Are you married yet?",
+"note": "Seidauk = not yet",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u kaben ona.",
+"en": "I'm married.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u seidauk kaben.",
+"en": "I'm not married yet.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ne'e ha'u-nia inan.",
+"en": "This is my mother.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ne'e ha'u-nia aman.",
+"en": "This is my father.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ne'e ha'u-nia maun.",
+"en": "This is my older brother.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ne'e ha'u-nia alin.",
+"en": "This is my younger brother/sister.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Martinho ha'u-nia alin rasik, la'ós primu.",
+"en": "Martinho is my younger brother, not my cousin.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Maun, ita hatene dalan bá Ermera ka?",
+"en": "Brother, do you know the way to Ermera?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Dadeer-dadeer ha'u-nia alin sempre dasa rai.",
+"en": "My younger sister does the sweeping every morning.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ó ne'e ha'u-nia oan doben.",
+"en": "You are my beloved child.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Sé mak fó lanu ha'u-nia oan ne'e?",
+"en": "Who got my son/daughter drunk?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "ó-nia hahalok aat ne'e hamoe família de'it.",
+"en": "Your bad behaviour has shamed the family.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia hola mane Manatuto.",
+"en": "She married a Manatuto man.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Maun Atoi hosi Aileu.",
+"en": "'Older brother' Atoi is from Aileu.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u-nia oan feto ikun seidauk tama eskola.",
+"en": "My youngest daughter has not yet started school.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u mak sai labarik nia inan sarani.",
+"en": "I am going to be the godmother of the child.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Tia Martinha ne'e tiu Pedro nia kaben.",
+"en": "Auntie Martinha is uncle Pedro’s wife.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Labarik ne'e kesi ikun ba nia inan-aman.",
+"en": "The child depends on his parents.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "home",
+"title": "Home and daily life",
+"tet_title": "Atividade loron-loron",
+"intro": "Asking permission with bele ... ka? is polite in someone's home.",
+"phrases": [
+{
+"tet": "Ha'u bá hariis.",
+"en": "I'm going to bathe.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u bá toba.",
+"en": "I'm going to sleep.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u bele hariis ka?",
+"en": "May I bathe?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u bele bá uma ka?",
+"en": "May I go home?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u fila ba uma.",
+"en": "I'm going back home.",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ha'u hela iha Dili.",
+"en": "I live in Dili.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u deskansa uitoan.",
+"en": "I'll rest a little.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ita-Boot nia uma besik loos ha'u-nian.",
+"en": "Your house is very close to mine.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Agora ha'u bá deskansa iha uma.",
+"en": "Now I'll go and have a rest at home.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Pai kadoo ai-riin hodi halo uma.",
+"en": "Dad sawed wooden posts to build a house.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ne'e ami-nia uma.",
+"en": "This is our house.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Bainhira ha'u to'o uma, apá toba hela.",
+"en": "When I reached the house, dad was sleeping.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hela iha Dili, iha bairru Fatuhada.",
+"en": "I live in Dili, the the suburb of Fatuhada.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami hotu hela bes-besik malu.",
+"en": "We all live close to each other.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia nahe biti boro tahan para toba.",
+"en": "She spread out a pandanus leaf mat to sleep on.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ó bá fali uma!",
+"en": "Go back home!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "João deskansa iha uma tanba kole.",
+"en": "João is resting at home because he is tired.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ema hotu-hotu hakarak moris felis.",
+"en": "Everyone wants to live happily.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Kada loron Sesta Foska sira hamoos igreja.",
+"en": "Every Friday, the Foska members clean the church.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "travel",
+"title": "Travel and transport",
+"tet_title": "Viajen",
+"intro": "Microlets (minibuses) run fixed routes in Dili; taxis usually need the price agreed first.",
+"phrases": [
+{
+"tet": "Ha'u hakarak bá Baucau.",
+"en": "I want to go to Baucau.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Folin hira bá Dili?",
+"en": "How much to Dili?",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Para iha ne'e.",
+"en": "Stop here.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Bá loos de'it.",
+"en": "Go straight.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Dalan ne'e bá ne'ebé?",
+"en": "Where does this road go?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Señora Gomes, Ita-Boot bá Baucau ka?",
+"en": "Mrs Gomes, are you going to Baucau?",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Foti ai-kalsu hodi kalsu lai karreta.",
+"en": "Fetch a chock to chock the car.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ami uza karreta ne'e ba ami-nia an.",
+"en": "We use this car for ourselves (i.e. for private use).",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u bá Baucau.",
+"en": "I am going to Baucau.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Maria eskola iha Dili.",
+"en": "Maria was educated in Dili.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ne'e ha'u-nia karreta.",
+"en": "This is my car.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "karreta ne'e ha'u-nian.",
+"en": "This car is mine.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Estrada ba Same aat ona, tenke hadi'a.",
+"en": "The road to Same has been damaged, (people) must repair it.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "karreta hakiduk sala mak xoke parede.",
+"en": "The car reversed wrongly, and so ran into the wall.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hateke ba aviaun, semo aas tebes.",
+"en": "I looked at the plane, it was flying very high.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Mestre hotu-hotu ohin bá Baucau.",
+"en": "All the teachers went to Baucau today.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u estudu iha Institutu Teknolojia Dili.",
+"en": "I’m studying in Dili Institute of Technology.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "work",
+"title": "Work and meetings",
+"tet_title": "Servisu",
+"intro": "Meetings often start late; confirming the time the day before helps.",
+"phrases": [
+{
+"tet": "Ita servisu iha ne'ebé?",
+"en": "Where do you work?",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Ha'u servisu iha eskola.",
+"en": "I work at a school.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Enkontru komesa tuku hira?",
+"en": "What time does the meeting start?",
+"note": "",
+"src": "Lia (dictionary-checked)"
+},
+{
+"tet": "Ita bele mai aban ka lae?",
+"en": "Can you come tomorrow?",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Ha'u seidauk remata.",
+"en": "I haven't finished yet.",
+"note": "",
+"src": "Cross-checked"
+},
+{
+"tet": "Aban-bainrua ha'u hakarak estuda iha Indonézia.",
+"en": "In the future I would like to study in Indonesia.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u alunu eskola São Pedro Comoro.",
+"en": "I’m a pupil at São Pedro Comoro school.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ambiente iha eskola ne'e hakmatek loos.",
+"en": "The environment in this school is very peaceful.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Toos ne'e rezultadu hosi Filipe nia badinas.",
+"en": "This farm is the result of Filipe's hard work.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia hela besik loos eskola DIT.",
+"en": "She lives very close to DIT school.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nu'udar bolseiru, ó tenke haka'as an estuda!",
+"en": "As a scholarship holder, you have to study hard!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia eskola iha Dare durante tinan haat.",
+"en": "He went to school in Dare for four years.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u hamoris hela motór atu bá serbisu.",
+"en": "I’m turning on the motorbike so I can go to work.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Nia husu kona ba eskola.",
+"en": "He asked about school.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ha'u iha impresaun di'ak ho eskola ne'e.",
+"en": "I have good impressions of this school.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Loron ami bá eskola, kalan ami estuda.",
+"en": "In the daytime we go to school, in the evening we study.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ki'ikoan sira nia aman ohin bá servisu.",
+"en": "The littlies’ father went to work.",
+"note": "",
+"src": "tetun.org"
+}
+]
+},
+{
+"id": "weather",
+"title": "Weather and seasons",
+"tet_title": "Tempu",
+"intro": "The wet season runs roughly from December to April.",
+"phrases": [
+{
+"tet": "Udan komesa ona.",
+"en": "The rains have started.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Loron manas.",
+"en": "It's hot.",
+"note": "Literally 'sun hot'",
+"src": "tetun.org"
+},
+{
+"tet": "Malirin.",
+"en": "It's cold.",
+"note": "",
+"src": "Peace Corps course"
+},
+{
+"tet": "Udan mai halo ha'u-nia roupa bokon hotu.",
+"en": "Rain fell and wet all my clothes.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Udan tun hodi habokon rai.",
+"en": "Rain fell wetting the ground.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Horibainhira ha'u iha Dare, rai malirin loos!",
+"en": "Recently when I was in Dare, it was very cold!",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Ita han budu tomate hodi loke laran.",
+"en": "We eat (hot) tomato relish to whet the appetite.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Iha foho Ramelau nia tutun, malirin loos.",
+"en": "On the summit of Mount Ramelau it is very cold.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Iha Maubisse malirin para mate iha dadeer-saan.",
+"en": "In Maubisse is very cold in the early morning.",
+"note": "",
+"src": "tetun.org"
+},
+{
+"tet": "Agora rai tarutu, tanba udan mai dadaun.",
+"en": "Now there is thunder, because rain is coming.",
+"note": "",
+"src": "tetun.org"
+}
+]
+}
+],
+"sources": {
+"Peace Corps course": "Peace Corps East Timor Tetun Language Course, 3rd ed. (C. Williams-van Klinken, 2015), spelling updated to the INL standard",
+"tetun.org": "Verified example sentence from the tetun.org dictionary",
+"Cross-checked": "Composed by Lia from course patterns and produced identically by the tetun.org translator",
+"Lia (dictionary-checked)": "Built from dictionary words; not yet checked by a native speaker"
+}
+}

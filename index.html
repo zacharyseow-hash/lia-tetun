@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lia Tetun</title>
+<meta name="description" content="Offline English–Tetun voice translator and dictionary">
+<meta name="theme-color" content="#F6F1E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141A2B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="tais" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<header class="top">
+  <h1 class="brand">Lia</h1>
+  <span id="netBadge" class="badge" role="status"></span>
+  <button class="icon-btn" id="settingsBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+</header>
+
+<main>
+  <!-- ============ TRANSLATE ============ -->
+  <section class="view" id="view-translate" aria-label="Translate">
+    <div class="dir-row">
+      <div class="seg" role="tablist" aria-label="Translation direction">
+        <button role="tab" data-dir="en-tet" aria-selected="true">English → Tetun</button>
+        <button role="tab" data-dir="tet-en" aria-selected="false">Tetun → English</button>
+      </div>
+    </div>
+
+    <div class="card src-card">
+      <div class="card-head">
+        <span class="label" id="srcLabel">English</span>
+        <button class="icon-btn sm" id="clearBtn" aria-label="Clear text"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <textarea id="srcText" rows="2" placeholder="Tap the microphone, or type here" aria-label="Text to translate"></textarea>
+      <div id="srcWords" class="word-row" hidden></div>
+    </div>
+
+    <div class="card out-card" id="outCard" hidden>
+      <div class="card-head">
+        <span class="label" id="outLabel">Tetun</span>
+        <div class="card-actions">
+          <button class="icon-btn sm" id="speakOut" aria-label="Read aloud"><svg class="ic"><use href="#i-volume"/></svg></button>
+          <button class="icon-btn sm" id="copyOut" aria-label="Copy translation"><svg class="ic"><use href="#i-copy"/></svg></button>
+          <button class="icon-btn sm" id="starOut" aria-label="Save to favourites" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg></button>
+          <button class="icon-btn sm" id="bigOut" aria-label="Show large"><svg class="ic"><use href="#i-maximize"/></svg></button>
+        </div>
+      </div>
+      <p class="out-text" id="outText" lang="tet"></p>
+      <div class="trust" id="trust"></div>
+      <details class="literal"><summary>Word by word</summary><p id="literal"></p></details>
+      <div id="similar"></div>
+    </div>
+
+    <div class="hint" id="emptyHint">
+      <p>Speak or type a sentence. Lia checks it against verified sentences first, then translates word by word with Tetun grammar. Tap any word to see its meanings.</p>
+    </div>
+  </section>
+
+  <!-- ============ CONVERSATION ============ -->
+  <section class="view talk" id="view-talk" hidden aria-label="Conversation">
+    <div class="talk-half talk-tet" id="talkTet">
+      <div class="talk-msg" lang="tet"><span class="talk-hint">Ko'alia Tetun.</span></div>
+      <div class="talk-bar">
+        <span class="label">Tetun</span>
+        <button class="mic small" data-talk="tet-en" aria-label="Speak Tetun"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <button class="icon-btn sm" data-talk-type="tet-en" aria-label="Type Tetun"><svg class="ic"><use href="#i-keyboard"/></svg></button>
+      </div>
+    </div>
+    <div class="talk-mid">
+      <button class="chip" id="flipBtn" aria-pressed="true">Face to face</button>
+      <button class="chip" id="autoSpeakBtn" aria-pressed="false">Read aloud</button>
+      <button class="chip" id="talkLogBtn">Transcript</button>
+    </div>
+    <div class="talk-half talk-en" id="talkEn">
+      <div class="talk-msg" lang="en"><span class="talk-hint">Speak English. Tap the microphone.</span></div>
+      <div class="talk-bar">
+        <span class="label">English</span>
+        <button class="mic small" data-talk="en-tet" aria-label="Speak English"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <button class="icon-btn sm" data-talk-type="en-tet" aria-label="Type English"><svg class="ic"><use href="#i-keyboard"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PHRASEBOOK ============ -->
+  <section class="view" id="view-phrases" hidden aria-label="Phrasebook">
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="phraseSearch" type="search" placeholder="Search phrases" aria-label="Search phrases"></div>
+    <div id="topicGrid" class="topic-grid"></div>
+    <div id="phraseList" hidden></div>
+  </section>
+
+  <!-- ============ DICTIONARY ============ -->
+  <section class="view" id="view-dict" hidden aria-label="Dictionary">
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="dictSearch" type="search" placeholder="hemu, water, ha'u…" aria-label="Search the dictionary" autocapitalize="off"></div>
+    <div id="dictResults"></div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="view" id="view-history" hidden aria-label="History">
+    <div class="seg small" role="tablist" aria-label="History filter">
+      <button role="tab" data-hist="all" aria-selected="true">Recent</button>
+      <button role="tab" data-hist="star" aria-selected="false">Favourites</button>
+    </div>
+    <div id="histList"></div>
+  </section>
+</main>
+
+<div class="mic-dock" id="micDock">
+  <button class="icon-btn" id="speakBtnDock" aria-label="Read translation aloud"><svg class="ic"><use href="#i-volume"/></svg></button>
+  <button class="mic" id="micBtn" aria-label="Start speaking"><span class="ring"></span><svg class="ic"><use href="#i-mic"/></svg></button>
+  <button class="icon-btn" id="swapBtn" aria-label="Swap languages"><svg class="ic"><use href="#i-swap"/></svg></button>
+  <p class="mic-status" id="micStatus" role="status">Tap to speak</p>
+</div>
+
+<nav class="tabs" aria-label="Main">
+  <button data-view="translate" aria-current="page"><svg class="ic"><use href="#i-mic"/></svg><span>Translate</span></button>
+  <button data-view="talk"><svg class="ic"><use href="#i-chat"/></svg><span>Talk</span></button>
+  <button data-view="phrases"><svg class="ic"><use href="#i-list"/></svg><span>Phrases</span></button>
+  <button data-view="dict"><svg class="ic"><use href="#i-book"/></svg><span>Dictionary</span></button>
+  <button data-view="history"><svg class="ic"><use href="#i-history"/></svg><span>History</span></button>
+</nav>
+
+<!-- bottom sheet (word details, settings, transcript) -->
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- full-screen "show to someone" -->
+<div class="big" id="bigView" hidden role="dialog" aria-label="Large text">
+  <button class="icon-btn" data-close-big aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  <p id="bigText"></p><p id="bigSub"></p>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  </defs>
+</svg>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

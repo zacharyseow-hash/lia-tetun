@@ -1,0 +1,63 @@
+// Service worker: keeps the whole app (code, dictionary, phrasebook, speech engine
+// runtime) available offline. Speech model weights are cached separately by
+// transformers.js in the "transformers-cache" store.
+const VERSION = 'lia-v1.0.2';
+const SHELL = [
+  './', 'index.html', 'styles.css', 'manifest.webmanifest',
+  'js/app.js', 'js/dict.js', 'js/translate.js', 'js/text.js', 'js/speech.js', 'js/tts.js', 'js/store.js', 'js/whisper-worker.js', 'js/piper.js',
+  'data/tet.json', 'data/eng.json', 'data/examples.json', 'data/freq.json', 'data/phrasebook.json',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
+];
+const LARGE = ['vendor/transformers.js', 'vendor/ort.wasm.min.mjs', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
+    // speech runtime (~15 MB): cache too, but don't fail install if it can't be fetched
+    await Promise.all(LARGE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('lia-') && k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+// Cross-origin isolation lets the speech engine use several CPU threads (about 10x
+// faster). Static hosts can't set these headers, so the service worker adds them.
+function isolate(res) {
+  if (!res || res.status === 0 || res.type === 'opaque') return res;
+  const h = new Headers(res.headers);
+  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // models etc. handled by the page
+  e.respondWith((async () => {
+    const c = await caches.open(VERSION);
+    // pages and code: network first when online (so updates arrive), cache when offline
+    const fresh = e.request.mode === 'navigate' || /\.(js|css|html|webmanifest)$/.test(url.pathname);
+    if (!fresh) {
+      const hit = await c.match(e.request, { ignoreSearch: true });
+      if (hit) return isolate(hit);
+    }
+    try {
+      const res = await fetch(e.request);
+      if (res.ok && fresh) c.put(e.request, res.clone());
+      else if (res.ok && /\/(vendor|data|voices)\//.test(url.pathname)) c.put(e.request, res.clone());
+      return isolate(res);
+    } catch (err) {
+      const hit = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('index.html') : null);
+      if (hit) return isolate(hit);
+      throw err;
+    }
+  })());
+});
