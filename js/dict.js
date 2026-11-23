@@ -8,6 +8,7 @@ export const D = {
   examples: [],     // [[tet, en, source], ...] verified sentence pairs
   freq: {},         // fuzzy key -> count in example corpus
   phrasebook: null, // {topics:[...]}
+  casual: { indonesian: {}, particles: {} }, // everyday-speech data (casual.json)
   tetExact: new Map(), // exactKey(head) -> head
   tetFuzzy: new Map(), // fkey(head) -> [head, ...]
   maxTetN: 1,
@@ -26,11 +27,12 @@ async function getJSON(name) {
 }
 
 export async function loadData() {
-  const [tet, eng, examples, freq, phrasebook] = await Promise.all([
+  const [tet, eng, examples, freq, phrasebook, casual] = await Promise.all([
     getJSON('tet.json'), getJSON('eng.json'), getJSON('examples.json'), getJSON('freq.json'),
-    getJSON('phrasebook.json').catch(() => null),
+    getJSON('phrasebook.json').catch(() => null), getJSON('casual.json').catch(() => null),
   ]);
   Object.assign(D, { tet, eng, freq, phrasebook });
+  if (casual) D.casual = casual;
   D.examples = examples.map(([t, e]) => [t, e, 'tetun.org']);
   if (phrasebook) {
     // Only phrases found in a source count as verified; Lia-composed ones are translated by the rules.

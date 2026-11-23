@@ -5,14 +5,18 @@
 //             Used for Tetun (beta) and for English when offline.
 import { D } from './dict.js';
 import { fkey, words, levenshtein } from './text.js';
+import { learnedFix, learnedPair } from './learn.js';
 
 export const MODELS = {
   en: { id: 'onnx-community/whisper-base.en', size: 77, label: 'English speech', language: null },
   tet: { id: 'onnx-community/whisper-base', size: 77, label: 'Tetun speech (beta)', language: 'indonesian' },
 };
-export const speechSettings = { engine: 'auto', tetProxy: 'indonesian' };
+// tetLM: rescore Tetun speech with the Labadain word-pair model (tools/train_lm.py) when it can be loaded.
+export const speechSettings = { engine: 'auto', tetProxy: 'indonesian', tetLM: true };
 // Typical everyday Tetun used to prime Whisper toward Tetun words and spelling.
-export const TETUN_PROMPT = "Bondia, tiu. Ita bá ne'ebé? Ha'u bá uma. Obrigadu barak. Ha'u hamlaha. Mai ita han. Ita naran saida? Ha'u hosi Dili. Ne'e di'ak tebes. Labarik sira halimar iha tasi ninin.";
+// Everyday spoken Tetun (dialogue lines from the Peace Corps course, INL spelling) used to
+// prime Whisper toward Tetun words and casual phrasing.
+export const TETUN_PROMPT = "Bondia, tiu. Ita bá ne'ebé? Ha'u bele bá uma ka? Ha'u lakohi bá, tanba kole ona. Alin lakohi han. Mai ita bá uma. Ita bá han tuku hira? Ha'u bosu ona. To'o ona! Ó hosi ne'ebé? Obrigadu barak.";
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const deviceSpeechAvailable = !!SR;
@@ -77,7 +81,7 @@ function nearestK(k, n = 6) {
     let d = levenshtein(k, cand, max);
     if (d > max) continue;
     if (phon(cand) === pk) d = Math.min(d, 0.5);
-    const f = D.freq[cand] || 0;
+    const f = (D.freq[cand] || 0) + (D.freq['~' + cand] || 0) * 0.5;
     res.push({ w: cand, d, s: d - Math.log10(1 + f) * 0.7 + (f ? 0 : 0.6) });
   }
   const top = res.sort((a, b) => a.s - b.s).slice(0, n);
@@ -97,7 +101,7 @@ function nearest(k) {
       let d = levenshtein(k, cand, max);
       if (d > max) continue;
       if (phon(cand) === pk) d = Math.min(d, 0.5);
-      const f = D.freq[cand] || 0;
+      const f = (D.freq[cand] || 0) + (D.freq['~' + cand] || 0) * 0.5; // written + spoken use
       const score = d - Math.log10(1 + f) * 0.7 + (f ? 0 : 0.6);
       if (score < bestScore) { bestScore = score; res = { w: cand, d }; }
     }
@@ -105,18 +109,23 @@ function nearest(k) {
   nearCache.set(k, res);
   return res;
 }
-const big = (a, b) => (D.freq[a + ' ' + b] || 0);
+// word-pair counts: verified sentences + (weighted) the user's own confirmed conversations
+const big = (a, b) => (D.freq[a + ' ' + b] || 0) + 4 * learnedPair(a, b);
 
 // Whisper has never been trained on Tetun, so its output is "Tetun-sounding" text in
 // Indonesian/Portuguese spelling. Snap each word to the closest dictionary word,
 // splitting run-together words and preferring common words and word pairs.
 export function correctTetun(text) {
+  // corrections learned from this user's confirmed conversations come first
+  text = words(text).map(w => learnedFix(fkey(w)) || w).join(' ') + ((String(text).trim().match(/[?.!]$/) || [''])[0]);
+  if (speechSettings.tetLM && LM) return correctTetunLM(text);
   const toks = words(text).map(w => ({ w, k: fkey(w) })).filter(t => t.k);
   const out = [];
   for (let i = 0; i < toks.length; i++) {
     const { w, k } = toks[i];
     if (/^\d+$/.test(k)) { out.push(w); continue; }
     if (D.tetFuzzy.has(k)) { out.push(preferredSpelling(w, D.tetFuzzy.get(k))); continue; }
+    if (D.casual.indonesian[w.toLowerCase()]) { out.push(w.toLowerCase()); continue; } // code-switching: keep Indonesian words
     const prev = out.length ? fkey(out[out.length - 1]) : '';
     let best = null, bestCost = Infinity;
     const one = nearest(k);
@@ -164,7 +173,7 @@ function rescorePairs(ws) {
   }
   for (let i = 1; i < out.length; i++) {
     const prev = fkey(out[i - 1]), cur = fkey(out[i]);
-    if (!cur || (D.freq[cur] || 0) >= 5) continue;
+    if (!cur || (D.freq[cur] || 0) >= 5 || D.casual.indonesian[out[i].toLowerCase()]) continue;
     let best = null, bestC = Math.max(2, big(prev, cur));
     for (const cand of D.words1) {
       if (Math.abs(cand.length - cur.length) > 1) continue;
@@ -175,6 +184,96 @@ function rescorePairs(ws) {
   }
   return out;
 }
+// ---------------------------------------------------------------- Tetun word-pair model (optional)
+// Word, pair and triple counts from Labadain-30k+ (12 M words of Tetun web text, CC-BY-4.0),
+// built by tools/train_lm.py. Looked for in app/data/ first, then in the repo's models/ folder.
+const LM_URLS = ['../data/tetun-lm.json', '../../models/lm/tetun-lm.json'].map(u => new URL(u, import.meta.url).href);
+let LM = null, lmPromise = null;
+export function loadTetunLM() {
+  lmPromise ??= (async () => {
+    for (const u of LM_URLS) { try { const r = await fetch(u); if (r.ok) { LM = await r.json(); return true; } } catch {} }
+    return false;
+  })();
+  return lmPromise;
+}
+export const lmParams = { lm: 1.0, edit: 1.6, split: 0.8, join: 0.5, alt: 1.5, keep: 1.0, beam: 24 };
+// log10 P(w | p2 p1) with "stupid backoff" (factor 0.4) to pairs, then single words.
+function lmLogP(w, p1, p2) {
+  if (p2 && p1) { const c = LM.t[p2 + ' ' + p1 + ' ' + w]; if (c) return Math.log10(c / LM.b[p2 + ' ' + p1]); }
+  let pen = p2 && p1 ? -0.4 : 0;
+  if (p1) { const c = LM.b[p1 + ' ' + w]; if (c && LM.u[p1]) return pen + Math.log10(c / LM.u[p1]); pen -= 0.4; }
+  return pen + Math.log10((LM.u[w] || 0.5) / LM.n);
+}
+// Dictionary words within edit distance of k, as [{w, d}] (sound-alikes count 0.5), nearest and commonest first.
+const lmCandCache = new Map();
+function lmCands(k, n) {
+  const key = k + '|' + n;
+  if (lmCandCache.has(key)) return lmCandCache.get(key);
+  const max = k.length <= 2 ? 0 : k.length <= 4 ? 1 : 2, pk = phon(k), res = [];
+  if (D.tetFuzzy.has(k)) res.push({ w: k, d: 0 });
+  if (max > 0) for (const cand of D.words1) {
+    if (cand === k || Math.abs(cand.length - k.length) > max) continue;
+    let d = levenshtein(k, cand, max);
+    if (d > max) continue;
+    if (phon(cand) === pk) d = Math.min(d, 0.5);
+    res.push({ w: cand, d });
+  }
+  const top = res.sort((a, b) => a.d - b.d || (LM.u[b.w] || 0) - (LM.u[a.w] || 0)).slice(0, n);
+  lmCandCache.set(key, top);
+  return top;
+}
+// Lattice of readings for each heard word (dictionary neighbours, split in two, joined with the
+// next word, or kept as heard), searched with a beam using the word-pair model.
+function correctTetunLM(text) {
+  const P = lmParams;
+  const toks = words(text).map(w => ({ w, k: fkey(w) })).filter(t => t.k);
+  const opts = toks.map(() => []); // opts[i] = [{len, ws:[key|null], surf, cost}]
+  for (let i = 0; i < toks.length; i++) {
+    const { w, k } = toks[i], known = D.tetFuzzy.has(k);
+    if (/^\d+$/.test(k)) { opts[i].push({ len: 1, ws: [null], surf: [w], cost: 0 }); continue; }
+    for (const c of lmCands(k, 8)) opts[i].push({ len: 1, ws: [c.w], cost: P.edit * c.d + (known && c.w !== k ? P.alt : 0) });
+    if (!known) opts[i].push({ len: 1, ws: [null], surf: [w], cost: P.keep });
+    const splits = (s, len, extra) => {
+      for (let j = 2; j <= s.length - 1; j++) {
+        for (const a of lmCands(s.slice(0, j), 3)) for (const b of lmCands(s.slice(j), 4))
+          opts[i].push({ len, ws: [a.w, b.w], cost: P.edit * (a.d + b.d) + extra });
+      }
+    };
+    if (k.length >= 4) splits(k, 1, P.split);
+    const nx = toks[i + 1];
+    if (nx && !/^\d+$/.test(nx.k)) {
+      const j = k + nx.k;
+      for (const c of lmCands(j, 3)) opts[i].push({ len: 2, ws: [c.w], cost: P.edit * c.d + P.join });
+      splits(j, 2, P.join); // re-split two heard words elsewhere ("kala e" -> ka lae)
+    }
+  }
+  // beam search; hypotheses recombine on their last two words
+  let beams = new Map([[0, [{ out: [], keys: [], score: 0 }]]]);
+  const done = [];
+  for (let i = 0; i <= toks.length; i++) {
+    const hs = (beams.get(i) || []).sort((a, b) => b.score - a.score).slice(0, P.beam);
+    if (i === toks.length) { done.push(...hs); break; }
+    for (const h of hs) for (const o of opts[i]) {
+      const keys = h.keys.slice(), out = h.out.slice();
+      let s = h.score - o.cost;
+      o.ws.forEach((x, m) => {
+        const p1 = keys[keys.length - 1], p2 = keys[keys.length - 2];
+        s += P.lm * (x ? lmLogP(x, p1, p2) : Math.log10(0.5 / LM.n) - 0.5);
+        keys.push(x || '');
+        out.push(x ? preferredSpelling(x, D.tetFuzzy.get(x)) : o.surf[m]);
+      });
+      const ni = i + o.len, sig = keys.slice(-2).join(' ');
+      const list = beams.get(ni) || [];
+      const same = list.find(e => e.sig === sig);
+      if (same) { if (same.score < s) Object.assign(same, { out, keys, score: s }); }
+      else { list.push({ out, keys, score: s, sig }); beams.set(ni, list); }
+    }
+  }
+  const best = done.sort((a, b) => b.score - a.score)[0];
+  const end = (String(text).trim().match(/[?.!]$/) || [''])[0];
+  return best ? best.out.join(' ') + end : String(text).trim();
+}
+
 function preferredSpelling(surface, heads) {
   const low = surface.toLowerCase();
   if (heads.some(h => h.toLowerCase() === low) && (D.freq['=' + low] || 0) > 0) return surface;
@@ -267,6 +366,7 @@ async function listenWhisper(lang, cb) {
     cb.onStatus(isDownloaded(lang) ? 'Loading offline speech…' : `Downloading ${MODELS[lang].label} (${MODELS[lang].size} MB, once)…`);
     await loadModel(lang);
   }
+  if (lang === 'tet' && speechSettings.tetLM) await loadTetunLM();
   await cap.start(cb.onLevel);
   cb.onStatus(lang === 'tet' ? 'Listening (Tetun beta)…' : 'Listening (offline)…');
   let busy = false, stopped = false, lastLen = 0;
@@ -291,8 +391,28 @@ async function listenWhisper(lang, cb) {
       cb.onStatus('Transcribing…');
       const audio = cap.audio();
       if (audio.length < 16000 * 0.4) { cb.onFinal(''); return; }
-      try { const t = await whisperTranscribe(lang, audio); cb.onFinal(fix(t)); }
+      try { const t = await whisperTranscribe(lang, audio); cb.onFinal(fix(t), { raw: t, audio }); }
       catch (e) { cb.onError(e); }
     },
   };
+}
+
+// ---------------------------------------------------------------- plain recording (voice collection)
+/** Record from the microphone without transcribing. Returns {stop(): Promise<Float32Array 16 kHz>, seconds()}. */
+export async function record(onLevel) {
+  const cap = new Capture();
+  await cap.start(onLevel);
+  return { seconds: () => cap.seconds(), async stop() { cap.stop(); return cap.audio(); } };
+}
+/** Raw recogniser output for a recording (before dictionary correction). */
+export async function transcribeRaw(lang, audio) {
+  if (modelState[lang] !== 'ready') await loadModel(lang);
+  return whisperTranscribe(lang, audio);
+}
+/** Rough loudness check so silent or clipped takes can be flagged before saving. */
+export function audioQuality(audio) {
+  let sum = 0, peak = 0;
+  for (let i = 0; i < audio.length; i += 4) { const x = Math.abs(audio[i]); sum += x * x; if (x > peak) peak = x; }
+  const rms = Math.sqrt(sum / (audio.length / 4));
+  return { rms, peak, seconds: audio.length / 16000, tooQuiet: rms < 0.008, clipped: peak > 0.99, tooShort: audio.length < 16000 * 0.6 };
 }

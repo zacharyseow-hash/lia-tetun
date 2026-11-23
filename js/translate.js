@@ -90,7 +90,7 @@ const T = {
   'iha': { en: 'in', role: 'iha' },
   'ne': { en: 'this', role: 'dem' }, 'neba': { en: 'that', role: 'dem' }, 'ida ne': { en: 'this one', role: 'dem1' },
   'nebe': { en: 'where', role: 'wh', which: 'which' }, 'iha nebe': { en: 'where', role: 'wh' },
-  'iha ne': { en: 'here', role: 'adv' }, 'iha neba': { en: 'there', role: 'adv' },
+  'iha ne': { en: 'here', role: 'adv', pos: 'adv' }, 'iha neba': { en: 'over there', role: 'adv', pos: 'adv' },
   'saida': { en: 'what', role: 'wh' }, 'sa': { en: 'what', role: 'wh' }, 'se': { en: 'who', role: 'se' },
   'hira': { en: 'how many', role: 'wh' }, 'bainhira': { en: 'when', role: 'whf' }, 'tansa': { en: 'why', role: 'whf' },
   'tanba sa': { en: 'why', role: 'whf' }, 'oinsa': { en: 'how', role: 'whf' },
@@ -111,6 +111,11 @@ const T = {
   'agora': { en: 'now', pos: 'adv' }, 'ohin': { en: 'today', pos: 'adv' }, 'aban': { en: 'tomorrow', pos: 'adv' },
   'horiseik': { en: 'yesterday', pos: 'adv' }, 'han': { en: 'eat', pos: 'v' }, 'hemu': { en: 'drink', pos: 'v' },
   'folin': { en: 'price', pos: 'n' }, 'mai ita': { en: "let's", role: 'lets' },
+  // everyday spoken particles
+  'lai': { en: '', role: 'mak' }, 'keta': { en: "don't", role: 'neg' }, 'lalika': { en: "don't", role: 'neg' },
+  'karik': { en: 'maybe', pos: 'adv' }, 'entaun': { en: 'so', role: 'excl' }, 'kedas': { en: 'right away', pos: 'adv' },
+  'ladun': { en: 'not very', pos: 'adv' }, 'la os': { en: 'not', role: 'neg' }, 'laos': { en: 'not', role: 'neg' },
+  'laiha': { en: 'there is no', role: 'iha' }, 'mai tama': { en: 'come in', role: 'excl' }, 'mai iha ne': { en: 'come here', role: 'excl' },
 };
 
 export function tetChunks(sentence) {
@@ -138,6 +143,8 @@ export function tetChunks(sentence) {
     }
     if (hit) { out.push(hit.c); i += hit.n; continue; }
     const p = parts[i];
+    const indo = (D.casual && D.casual.indonesian) ? D.casual.indonesian[p.surf.toLowerCase()] : null;
+    if (indo) { out.push({ src: p.surf, key: p.key, en: indo, pos: /^(go|eat|drink|buy|sell|pay|see|know|take|bring|come|wait|try|say|understand|receive|give|want)$/.test(indo) ? 'v' : /^(house|market|money|doctor|medicine|person|child|friend|school|road|car|week|month|year|sir|older sibling|younger sibling|work)$/.test(indo) ? 'n' : '', role: '', status: 'indo', heads: [] }); i++; continue; }
     if (/^\d+$/.test(p.key)) out.push({ src: p.surf, key: p.key, en: p.surf, pos: 'num', role: '', status: 'num', heads: [] });
     else if (p.cap && i > 0) out.push({ src: p.surf, key: p.key, en: p.surf, pos: 'name', role: '', status: 'name', heads: [] });
     else out.push({ src: p.surf, key: p.key, en: p.surf, pos: p.cap ? 'name' : '', role: '', status: p.cap ? 'name' : 'unknown', heads: [] });
@@ -147,6 +154,9 @@ export function tetChunks(sentence) {
   return out;
 }
 
+const DAYS = new Set(['segunda', 'tersa', 'kuarta', 'kinta', 'sesta', 'sabadu', 'domingu', 'segunda feira', 'tersa feira', 'kuarta feira', 'kinta feira', 'sesta feira']);
+// Words that start a new clause in running speech.
+const CLAUSE_JOIN = { maibe: 'but', tapi: 'but', tanba: 'because', tamba: 'because', entaun: 'so', bainhira: 'when', kuandu: 'when' };
 // Places: "iha X" means "be in/at X" rather than "have X".
 const LOC = new Set(['uma', 'eskola', 'merkadu', 'basar', 'ospital', 'igreja', 'klinika', 'servisu', 'kampu', 'tasi', 'dalan', 'kuartu', 'sentina', 'farmasia', 'loja', 'banku', 'aldeia', 'suku', 'rai', 'foho', 'kidun', 'laran', 'liur', 'leten', 'okos', 'oin', 'kotuk', 'sorin']);
 const isNounish = c => c && (c.pos === 'n' || c.pos === 'name' || c.pos === 'np' || c.pos === 'num');
@@ -186,8 +196,9 @@ function nounPhrases(c) {
     let x = c[i];
     if (x.role === 'poss' && c[i + 1] && (isNounish(c[i + 1]) || c[i + 1].pos === '')) {
       const n = c[i + 1];
-      out.push({ ...n, src: x.src + ' ' + n.src, en: x.en + ' ' + n.en, pos: 'np', per: 3, parts: [x, n] });
-      i++; continue;
+      const pl = c[i + 2] && c[i + 2].role === 'pl'; // "ha'u-nia oan sira" = my children
+      out.push({ ...n, src: x.src + ' ' + n.src + (pl ? ' sira' : ''), en: x.en + ' ' + (pl ? plural(n.en) : n.en), pos: 'np', role: 'np', per: pl ? 4 : 3, parts: [x, n] });
+      i += pl ? 2 : 1; continue;
     }
     if (isNounish(x) && x.role !== 'pron') {
       let j = i + 1; const adjs = [];
@@ -230,6 +241,8 @@ const beFor = per => (per === 1 ? 'am' : per === 3 ? 'is' : 'are');
 const doFor = per => (per === 3 ? 'does' : 'do');
 
 function realiseTetToEn(chunks, isQ) {
+  // casual contraction: "laiha" = la iha (there isn't / don't have)
+  chunks = chunks.flatMap(x => (x.key === 'laiha' ? [{ ...x, ...T.la, key: 'la', src: 'la' }, { ...x, ...T.iha, key: 'iha', src: 'iha' }] : [x]));
   let c = disambiguate(chunks.filter(x => x.role !== 'mak'));
   // "Ita naran saida" / "Ha'u naran Maria": pronoun + naran = possessive + name
   for (let k = 0; k < c.length - 1; k++) {
@@ -252,12 +265,14 @@ function realiseTetToEn(chunks, isQ) {
   const pre = [];
   let i = 0;
   while (c[i] && (c[i].role === 'excl' || c[i].role === 'whf' || c[i].role === 'lets' || c[i].role === 'conj')) pre.push(c[i++]);
+  if (isQ && pre.length && pre[pre.length - 1].role === 'whf') c.splice(i, 0, { ...pre.pop(), role: 'wh' });
+  if (c[i] && c[i].role === 'wh' && isQ) { c.push(c.splice(i, 1)[0]); }
   let subj = null;
   if (c[i] && (c[i].role === 'pron' || isNounish(c[i]) || c[i].role === 'dem' || c[i].role === 'dem1')) subj = c[i++];
   else if (c[i] && c[i].role === 'iha') { /* existential */ }
   const per = subj ? (subj.role === 'pron' ? subj.per : subj.per || 3) : 2;
   let neg = false, modal = null, want = false, atu = false, nowant = false, notyet = false, also = false, verb = null, ona = false, ynq = false;
-  let wh = null, beOverride = null;
+  let wh = null, beOverride = null, yet = false;
   const rest = [];
   for (; i < c.length; i++) {
     const x = c[i];
@@ -269,8 +284,9 @@ function realiseTetToEn(chunks, isQ) {
     if (x.role === 'atu' && !verb) { atu = true; continue; }
     if (x.role === 'mos' && !verb) { also = true; continue; }
     if (x.role === 'be') { beOverride = 'is'; continue; }
-    if (x.role === 'ona' && i >= c.length - 2) { ona = true; continue; }
+    if (x.role === 'ona') { ona = true; continue; }
     if (x.role === 'ka' && (!c[i + 1] || c[i + 1].role === 'no')) { ynq = true; i++; continue; }
+    if (x.role === 'ka' && c[i + 1] && c[i + 1].role === 'notyet' && !c[i + 2]) { ynq = true; yet = true; i++; continue; }
     if (x.role === 'wh' && !wh && isQ) { wh = x; continue; }
     if (x.role === 'iha' && !verb) {
       const nx = c[i + 1];
@@ -291,12 +307,14 @@ function realiseTetToEn(chunks, isQ) {
       continue;
     }
     if (x.role === 'pron') { rest.push({ ...x, en: x.obj || x.en }); continue; }
-    if (x.role === 'atu') { rest.push({ ...x, en: 'to' }); continue; } // purpose: "bá merkadu atu sosa" = go to the market to buy
+    if (x.role === 'atu') { rest.push({ ...x, en: 'to' }); continue; }
+    if (x.role === 'iha' && c[i + 1] && DAYS.has(c[i + 1].key)) { rest.push({ ...x, en: 'on' }); continue; } // iha domingu = on Sunday // purpose: "bá merkadu atu sosa" = go to the market to buy
     if (x.pos === 'n' && !x.parts && rest.length && rest[rest.length - 1].en === 'to' && x.status !== 'name') { rest.push({ ...x, en: 'the ' + x.en }); continue; }
     if (x.pos === 'n' && !x.parts && rest.length && rest[rest.length - 1].pos === 'prep') { rest.push({ ...x, en: 'the ' + x.en }); continue; }
     if (x.pos === 'n' && !x.parts && verb && verb.loc) { rest.push({ ...x, en: 'the ' + x.en }); continue; }
     rest.push(x);
   }
+  if (!verb && want) { verb = { en: 'want', pos: 'v' }; want = false; }
   if (isQ && !wh && !ynq) ynq = true;
   const restEn = rest.map(x => x.en).filter(Boolean).join(' ');
   let subjEn = subj ? subj.en : '';
@@ -328,6 +346,7 @@ function realiseTetToEn(chunks, isQ) {
     if (copular) body = [capFirst(be), subjEn, restEn].filter(Boolean).join(' ');
     else if (verb.loc) body = [be, subjEn, restEn].filter(Boolean).join(' ');
     else if (modal) body = [modal, subjEn, vBase, restEn].filter(Boolean).join(' ');
+    else if (yet || ona) { body = ['did', subjEn, vBase, restEn, 'yet'].filter(Boolean).join(' '); ona = false; }
     else body = [doFor(per), subjEn, want ? 'want to' : '', vBase, restEn].filter(Boolean).join(' ');
   } else if (!subj && !copular) {
     // imperative / fragment
@@ -369,7 +388,22 @@ export function tetToEn(text) {
     const chunks = tetChunks(s);
     allChunks.push(...chunks);
     const isQ = /\?\s*$/.test(s) || /\bka lae\b/i.test(s);
-    const r = realiseTetToEn(chunks, isQ);
+    // Spoken Tetun strings clauses together ("..., maibé ...", "... tanba ..."): translate each clause.
+    const clauses = [];
+    for (const part of s.split(/[,;]/)) {
+      let cur = [];
+      for (const c of tetChunks(part)) {
+        if (CLAUSE_JOIN[c.key] && !(c.key === 'bainhira' && !cur.length && !clauses.length)) {
+          if (cur.length) clauses.push(cur);
+          cur = [{ ...c, en: CLAUSE_JOIN[c.key], role: 'conj' }];
+        } else cur.push(c);
+      }
+      if (cur.length) clauses.push(cur);
+    }
+    const voc = (cl) => (cl.length === 1 && (cl[0].pos === 'n' || cl[0].pos === 'name') ? { text: cl[0].en.split(/[,;(]/)[0].trim() } : null);
+    const r = clauses.length > 1
+      ? { text: clauses.map((cl, i) => (voc(cl) || realiseTetToEn(cl, isQ && i === clauses.length - 1)).text).join(', ').replace(/\b(but|because|so|if|when), /g, '$1 ').replace(/, (but|because|so|if|when) /g, ' $1 '), q: isQ }
+      : realiseTetToEn(chunks, isQ);
     literal.push(chunks.map(c => (c.status === 'unknown' ? `[${c.src}]` : c.en || '·')).join(' '));
     if (ex && settings.useVerified) { out.push(ex[1]); verifiedCount++; srcs.add(ex[2]); continue; }
     out.push(capFirst(r.text.trim()) + (r.q ? '?' : (/[.!]$/.test(s) ? s.slice(-1) : '')));
@@ -660,11 +694,12 @@ function finish(input, out, literal, chunks, verifiedCount, nSent, from, srcs = 
   const content = chunks.filter(c => c.role !== 'mak' && c.status !== 'num');
   const known = content.filter(c => c.status !== 'unknown').length;
   const unknown = content.filter(c => c.status === 'unknown').map(c => c.src);
+  const indonesian = content.filter(c => c.status === 'indo').map(c => c.src);
   const coverage = content.length ? known / content.length : 1;
   const verified = nSent > 0 && verifiedCount === nSent;
   return {
     from, input, text: out.join(' '), literal: literal.join(' / '), chunks, coverage, unknown,
-    verified, sources: [...srcs], similar: verified ? [] : similarExamples(input, from),
+    verified, sources: [...srcs], indonesian, similar: verified ? [] : similarExamples(input, from),
   };
 }
 

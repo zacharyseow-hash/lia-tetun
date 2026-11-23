@@ -6,6 +6,9 @@ import * as tts from './tts.js';
 import { loadVoice } from './piper.js';
 import * as store from './store.js';
 import { escapeHtml as esc, fkey, words } from './text.js';
+import { loadLearning } from './learn.js';
+import { initVoices, renderVoices, collectingFor, saveConversationClip, confirmLastClip, learnTranslation, learnWord, updateChips, V } from './voices.js';
+import { loadImage, readLines, guessLanguage, drawOverlay } from './ocr.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -61,6 +64,8 @@ function showView(v) {
   for (const sec of $$('.view')) sec.hidden = sec.id !== 'view-' + v;
   for (const b of $$('.tabs button')) b.toggleAttribute('aria-current', b.dataset.view === v), b.dataset.view === v && b.setAttribute('aria-current', 'page');
   if (v === 'history') renderHistory();
+  if (v === 'voices') renderVoices();
+  if (v === 'translate' || v === 'talk') updateChips();
   if (v === 'phrases') renderTopics();
   if (v === 'talk') $('#view-talk').classList.toggle('flip', state.talkFlip);
   if (v === 'dict') { renderDict(); setTimeout(() => $('#dictSearch').focus(), 50); }
@@ -126,6 +131,7 @@ function renderOutput(r) {
   }
   else {
     pills.push(`<span class="pill info">Dictionary + grammar rules</span>`);
+    if (r.indonesian && r.indonesian.length) pills.push(`<span class="pill info">Indonesian: ${esc(r.indonesian.slice(0, 4).join(', '))}</span>`);
     if (r.unknown.length) pills.push(`<span class="pill warn">${icon('alert')}${r.unknown.length} word${r.unknown.length > 1 ? 's' : ''} not in dictionary: ${esc(r.unknown.slice(0, 4).join(', '))}</span>`);
     else pills.push(`<span class="pill ok">${icon('check')}All words in dictionary</span>`);
   }
@@ -159,8 +165,10 @@ async function toggleMain() {
     state.rec = await listen(lang, {
       onStatus: (s) => { $('#micStatus').textContent = s; },
       onPartial: (t) => { $('#srcText').value = t; scheduleTranslate(); },
-      onFinal: (t) => {
+      onFinal: (t, info) => {
         state.rec = null;
+        V.lastClipId = null;
+        if (t && info && collectingFor(lang)) saveConversationClip({ audio: info.audio, raw: info.raw, text: t, translation: translate(t, state.dir).text }).then(c => c && toast(`Saved for training (${c.speakerId}). Tap the pencil to correct it.`));
         if (t) { $('#srcText').value = t; runTranslate(true); if (store.get('autoSpeakMain', false)) speakOut(); }
         else { $('#srcText').value = before; runTranslate(); }
         setMicIdle(t ? 'Done. Tap to speak again' : "Didn't catch that. Try again closer to the mic.");
@@ -235,7 +243,9 @@ function talkRender(dir, srcText, r, interim = false) {
   // The listener's half shows the translation big; the speaker's half shows what was heard.
   const speakerEl = dir === 'en-tet' ? $('#talkEn .talk-msg') : $('#talkTet .talk-msg');
   const listenerEl = dir === 'en-tet' ? $('#talkTet .talk-msg') : $('#talkEn .talk-msg');
-  speakerEl.innerHTML = `<p class="t-sub">${interim ? 'Hearing…' : 'You said'}</p><p class="t-main" style="font-size:20px">${esc(srcText)}</p>`;
+  speakerEl.innerHTML = `<p class="t-sub">${interim ? 'Hearing…' : 'You said'}</p><p class="t-main" style="font-size:20px">${esc(srcText)}</p>` +
+    (!interim && r ? `<button class="chip" data-talk-fix="${dir}">Fix</button>` : '');
+  if (!interim && r) state.lastTalk = { dir, src: srcText, r };
   if (r) {
     const trust = r.verified ? 'Verified sentence' : r.unknown.length ? `${r.unknown.length} unknown word${r.unknown.length > 1 ? 's' : ''}` : 'Dictionary + grammar';
     listenerEl.innerHTML = `<p class="t-main">${esc(r.text)}</p><p class="t-sub">${esc(srcText)} · ${trust}</p>`;
@@ -255,9 +265,11 @@ async function toggleTalk(dir, btn) {
     state.rec = await listen(lang, {
       onStatus: () => {},
       onPartial: (t) => talkRender(dir, t, translate(t, dir), true),
-      onFinal: (t) => {
+      onFinal: (t, info) => {
         state.rec = null; btn.classList.remove('on', 'busy');
         if (!t) { toast("Didn't catch that. Try again."); return; }
+        V.lastClipId = null;
+        if (info && collectingFor(lang)) saveConversationClip({ audio: info.audio, raw: info.raw, text: t, translation: translate(t, dir).text });
         commitTalk(dir, t);
       },
       onError: (e) => { state.rec = null; btn.classList.remove('on', 'busy'); toast(e.message, 5000); },
@@ -415,6 +427,60 @@ async function prepareVoice(key) {
   } catch (e) { say(navigator.onLine ? `Couldn't load voice: ${e.message}` : 'Connect to the internet to download this voice'); }
 }
 
+// ------------------------------------------------------------------ fix a translation (teaches Lia)
+function fixSheet(dir, src, r) {
+  const tetSide = dir === 'tet-en';
+  const unknown = r && r.unknown ? r.unknown : [];
+  openSheet('Fix this translation', `
+    <p>Your correction is saved on this phone and used from now on (shown as "Verified · Your conversations").${tetSide ? ' If this was a saved recording, its transcript is corrected too.' : ''}</p>
+    ${tetSide ? `<label class="field"><span>Tetun: what was actually said</span><textarea id="fxTet" rows="2" lang="tet">${esc(src)}</textarea></label>
+      <label class="field"><span>English: what it means</span><textarea id="fxEn" rows="2">${esc(r ? r.text : '')}</textarea></label>`
+    : `<label class="field"><span>English</span><textarea id="fxEn" rows="2">${esc(src)}</textarea></label>
+      <label class="field"><span>Tetun: the right way to say it</span><textarea id="fxTet" rows="2" lang="tet">${esc(r ? r.text : '')}</textarea></label>`}
+    ${unknown.length ? `<p class="label" style="margin-top:12px">New words: what do they mean?</p>${unknown.map(w => `<label class="field"><span lang="tet">${esc(w)}</span><input data-newword="${esc(w)}" placeholder="English meaning (leave empty if unsure)"></label>`).join('')}` : ''}
+    <p><button class="btn primary" id="fxSave">${icon('check')}Save correction</button></p>`);
+  $('#fxSave').onclick = async () => {
+    const tet = $('#fxTet').value.trim(), en = $('#fxEn').value.trim();
+    if (!tet || !en) { toast('Fill in both the Tetun and the English'); return; }
+    if (tetSide && V.lastClipId) await confirmLastClip(tet, en);
+    await learnTranslation(tet, en);
+    for (const inp of $$('[data-newword]')) if (inp.value.trim()) await learnWord(inp.dataset.newword, inp.value.trim());
+    closeSheet();
+    toast('Saved. Lia will use this from now on.');
+    if (state.view === 'translate') { $('#srcText').value = tetSide ? tet : en; runTranslate(true); }
+  };
+}
+
+// ------------------------------------------------------------------ camera translation
+async function photoTranslate(file) {
+  openSheet('Photo translation', `<p id="phSt">Reading the text… (works offline)</p><div class="progress"><i id="phBar"></i></div><div id="phOut"></div>`);
+  try {
+    const base = await loadImage(file);
+    const lines = await readLines(base, (m) => {
+      const bar = $('#phBar'), st = $('#phSt');
+      if (m.status === 'recognizing text' && bar) { bar.style.width = Math.round((m.progress || 0) * 100) + '%'; if (st) st.textContent = 'Reading the text…'; }
+      else if (st && m.status) st.textContent = /traineddata/.test(m.status) ? 'Loading the text reader…' : 'Preparing…';
+    });
+    if (!lines.length) { $('#phSt').textContent = 'No readable text found. Try a closer, sharper photo with good light.'; $('#phBar').parentElement.hidden = true; return; }
+    for (const l of lines) { l.dir = guessLanguage(l.text) === 'tet' ? 'tet-en' : 'en-tet'; const r = translate(l.text, l.dir); l.translation = r.text; l.r = r; }
+    const cs = getComputedStyle(document.documentElement);
+    const colors = { bg: cs.getPropertyValue('--surface').trim() || '#fff', ink: cs.getPropertyValue('--ink').trim() || '#000' };
+    let showT = true;
+    const draw = () => { const wrap = $('#phCanvas'); if (!wrap) return; wrap.innerHTML = ''; wrap.appendChild(drawOverlay(base, lines, showT, colors)); };
+    $('#phSt').textContent = `${lines.length} line${lines.length > 1 ? 's' : ''} found. Tap a line to open it in the translator.`;
+    $('#phBar').parentElement.hidden = true;
+    $('#phOut').innerHTML = `<p class="row-actions"><button class="chip" id="phToggle" aria-pressed="true">Showing translation</button></p>
+      <div class="photo-wrap" id="phCanvas"></div>
+      ${lines.map((l, i) => `<button class="row ocr-line" data-ocr="${i}"><small>${l.dir === 'tet-en' ? 'Tetun → English' : 'English → Tetun'}${l.r.unknown.length ? ` · ${l.r.unknown.length} unknown` : ''}</small><b lang="${l.dir === 'tet-en' ? 'tet' : 'en'}">${esc(l.text)}</b><span>${esc(l.translation)}</span></button>`).join('')}`;
+    draw();
+    $('#phToggle').onclick = () => { showT = !showT; $('#phToggle').setAttribute('aria-pressed', String(showT)); $('#phToggle').textContent = showT ? 'Showing translation' : 'Showing original'; draw(); };
+    for (const b of $$('[data-ocr]')) b.onclick = () => { const l = lines[+b.dataset.ocr]; closeSheet(); showView('translate'); setDir(l.dir); $('#srcText').value = l.text; runTranslate(true); };
+  } catch (e) {
+    const st = $('#phSt'); if (st) st.textContent = `Couldn't read the photo: ${e.message}`;
+  }
+}
+
+
 // ------------------------------------------------------------------ events
 function bind() {
   for (const b of $$('.tabs button')) b.onclick = () => showView(b.dataset.view);
@@ -435,6 +501,10 @@ function bind() {
   $('#starOut').onclick = () => { const src = $('#srcText').value.trim(); if (!src || !state.result) return; const on = store.toggleStar(src, state.dir, state.result.text); $('#starOut').setAttribute('aria-pressed', String(on)); toast(on ? 'Saved to favourites' : 'Removed from favourites'); };
   $('#bigOut').onclick = () => state.result && showBig(state.result.text, $('#srcText').value.trim());
   $('#settingsBtn').onclick = openSettings;
+  $('#historyBtn').onclick = () => showView('history');
+  $('#fixOut').onclick = () => { if (state.result) fixSheet(state.dir, $('#srcText').value.trim(), state.result); };
+  $('#cameraBtn').onclick = () => $('#photoInput').click();
+  $('#photoInput').onchange = () => { const f = $('#photoInput').files[0]; $('#photoInput').value = ''; if (f) photoTranslate(f); };
 
   // talk
   for (const b of $$('[data-talk]')) b.onclick = () => toggleTalk(b.dataset.talk, b);
@@ -452,9 +522,10 @@ function bind() {
 
   // delegated clicks
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-tet],[data-word],[data-eng],[data-say-tet],[data-big],[data-use],[data-topic],[data-topic-back],[data-hist-i],[data-close],[data-close-big],[data-set],[data-pack],[data-sim-tet],#clearHist');
+    const t = e.target.closest('[data-tet],[data-word],[data-eng],[data-say-tet],[data-big],[data-use],[data-topic],[data-topic-back],[data-hist-i],[data-close],[data-close-big],[data-set],[data-pack],[data-sim-tet],[data-talk-fix],#clearHist');
     if (!t) return;
     if (t.matches('[data-close]')) return closeSheet();
+    if (t.dataset.talkFix && state.lastTalk) return fixSheet(state.lastTalk.dir, state.lastTalk.src, state.lastTalk.r);
     if (t.matches('[data-close-big]')) { $('#bigView').hidden = true; return; }
     if (t.dataset.tet != null) return openWord(t.dataset.tet);
     if (t.dataset.word != null) return openWord(t.dataset.word);
@@ -493,6 +564,8 @@ async function boot() {
   $('#micStatus').textContent = 'Loading dictionary…';
   try { await loadData(); }
   catch (e) { $('#micStatus').textContent = "Couldn't load the dictionary. Reload the page."; return; }
+  try { await loadLearning(); } catch (e) { console.warn('Learning data unavailable', e); }
+  try { await initVoices({ toast, openSheet, closeSheet, icon }); } catch (e) { console.warn('Voice store unavailable', e); }
   setDir(state.dir);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(() => {

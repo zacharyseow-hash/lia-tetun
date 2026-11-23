@@ -1,14 +1,17 @@
 // Service worker: keeps the whole app (code, dictionary, phrasebook, speech engine
 // runtime) available offline. Speech model weights are cached separately by
 // transformers.js in the "transformers-cache" store.
-const VERSION = 'lia-v1.0.2';
+const VERSION = 'lia-v1.1.0';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/dict.js', 'js/translate.js', 'js/text.js', 'js/speech.js', 'js/tts.js', 'js/store.js', 'js/whisper-worker.js', 'js/piper.js',
-  'data/tet.json', 'data/eng.json', 'data/examples.json', 'data/freq.json', 'data/phrasebook.json',
+  'js/voicedb.js', 'js/learn.js', 'js/voices.js', 'js/zip.js', 'js/ocr.js',
+  'data/tet.json', 'data/eng.json', 'data/examples.json', 'data/freq.json', 'data/phrasebook.json', 'data/casual.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
 ];
-const LARGE = ['vendor/transformers.js', 'vendor/ort.wasm.min.mjs', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm'];
+const LARGE = ['vendor/transformers.js', 'vendor/ort.wasm.min.mjs', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm',
+  'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js', 'vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
+  'vendor/tesseract/lang/por.traineddata.gz', 'vendor/tesseract/lang/eng.traineddata.gz'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {

@@ -22,12 +22,14 @@
 <header class="top">
   <h1 class="brand">Lia</h1>
   <span id="netBadge" class="badge" role="status"></span>
+  <button class="icon-btn" id="historyBtn" aria-label="History"><svg class="ic"><use href="#i-history"/></svg></button>
   <button class="icon-btn" id="settingsBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
 </header>
 
 <main>
   <!-- ============ TRANSLATE ============ -->
   <section class="view" id="view-translate" aria-label="Translate">
+    <button class="collect-chip" data-collect-chip hidden></button>
     <div class="dir-row">
       <div class="seg" role="tablist" aria-label="Translation direction">
         <button role="tab" data-dir="en-tet" aria-selected="true">English → Tetun</button>
@@ -38,7 +40,10 @@
     <div class="card src-card">
       <div class="card-head">
         <span class="label" id="srcLabel">English</span>
-        <button class="icon-btn sm" id="clearBtn" aria-label="Clear text"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div class="card-actions">
+          <button class="icon-btn sm" id="cameraBtn" aria-label="Translate a photo"><svg class="ic"><use href="#i-camera"/></svg></button>
+          <button class="icon-btn sm" id="clearBtn" aria-label="Clear text"><svg class="ic"><use href="#i-x"/></svg></button>
+        </div>
       </div>
       <textarea id="srcText" rows="2" placeholder="Tap the microphone, or type here" aria-label="Text to translate"></textarea>
       <div id="srcWords" class="word-row" hidden></div>
@@ -51,6 +56,7 @@
           <button class="icon-btn sm" id="speakOut" aria-label="Read aloud"><svg class="ic"><use href="#i-volume"/></svg></button>
           <button class="icon-btn sm" id="copyOut" aria-label="Copy translation"><svg class="ic"><use href="#i-copy"/></svg></button>
           <button class="icon-btn sm" id="starOut" aria-label="Save to favourites" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg></button>
+          <button class="icon-btn sm" id="fixOut" aria-label="Fix this translation"><svg class="ic"><use href="#i-pencil"/></svg></button>
           <button class="icon-btn sm" id="bigOut" aria-label="Show large"><svg class="ic"><use href="#i-maximize"/></svg></button>
         </div>
       </div>
@@ -76,6 +82,7 @@
       </div>
     </div>
     <div class="talk-mid">
+      <button class="chip collect-chip" data-collect-chip hidden></button>
       <button class="chip" id="flipBtn" aria-pressed="true">Face to face</button>
       <button class="chip" id="autoSpeakBtn" aria-pressed="false">Read aloud</button>
       <button class="chip" id="talkLogBtn">Transcript</button>
@@ -103,6 +110,11 @@
     <div id="dictResults"></div>
   </section>
 
+  <!-- ============ VOICES (training data collection) ============ -->
+  <section class="view" id="view-voices" hidden aria-label="Voice recordings">
+    <div id="voicesBody"></div>
+  </section>
+
   <!-- ============ HISTORY ============ -->
   <section class="view" id="view-history" hidden aria-label="History">
     <div class="seg small" role="tablist" aria-label="History filter">
@@ -125,7 +137,7 @@
   <button data-view="talk"><svg class="ic"><use href="#i-chat"/></svg><span>Talk</span></button>
   <button data-view="phrases"><svg class="ic"><use href="#i-list"/></svg><span>Phrases</span></button>
   <button data-view="dict"><svg class="ic"><use href="#i-book"/></svg><span>Dictionary</span></button>
-  <button data-view="history"><svg class="ic"><use href="#i-history"/></svg><span>History</span></button>
+  <button data-view="voices"><svg class="ic"><use href="#i-wave"/></svg><span>Voices</span></button>
 </nav>
 
 <!-- bottom sheet (word details, settings, transcript) -->
@@ -144,6 +156,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -166,6 +179,13 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   </defs>
 </svg>
 
