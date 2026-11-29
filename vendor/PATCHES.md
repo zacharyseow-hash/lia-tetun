@@ -28,3 +28,11 @@ find OrtValue with name ...", for tensors that do exist in the model) although d
 load the same files. The app now tries: standard → no graph rewriting → single thread → single thread
 with memory reserved up front (no growth), then the small model, in fresh workers, and remembers the
 first setting that works (`lia.engineCfg`). If all fail it shows every attempt's error.
+
+## Compatible engine for iOS before 17.5 (vendor/compat/)
+transformers.js 3.8.1 with ONNX Runtime 1.22.0-dev (its own `ort-wasm-simd-threaded.jsep.mjs/.wasm`).
+iOS 17.0–17.4 Safari has a JIT bug (WebKit 271866, fixed in 17.5) that breaks ONNX Runtime 1.24+ with
+"Could not find OrtValue with name ..." (microsoft/onnxruntime#33426). Lia uses this engine automatically
+on iOS < 17.5, or after that error on any device. Same memory patch as above in the `.jsep.mjs` file.
+It runs single-threaded (it hangs multi-threaded in Chrome), and English uses Whisper tiny.en there.
+Measured on a Mac: Tetun (base) ~4 s and English (tiny.en) ~1.5 s per sentence.

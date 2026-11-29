@@ -13,6 +13,15 @@ export const MODELS = {
 };
 // iPhone/iPad (all iOS browsers use Safari's engine) have tight WebAssembly memory limits.
 export const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iOS before 17.5 has a Safari JIT bug that breaks ONNX Runtime 1.24+ (microsoft/onnxruntime#33426),
+// so those phones use the older "compat" engine (vendor/compat/).
+const IOS_VER = (() => { const m = navigator.userAgent.match(/OS (\d+)_(\d+)/); return m && IS_IOS ? +m[1] + +m[2] / 100 : null; })();
+let engineKind = IOS_VER && IOS_VER < 17.05 ? 'compat' : 'current';
+try { if (localStorage.getItem('lia.engineKind')) engineKind = localStorage.getItem('lia.engineKind'); } catch {}
+// The compatible engine runs single-threaded, so English uses the small model there (fast and still
+// accurate for English); Tetun keeps the base model, where accuracy matters most.
+function useCompatModels() { const e = MODELS.en; if (!e.isSmall) { e.id = e.small; e.size = e.smallSize; e.isSmall = true; } }
+export function engineName() { return engineKind === 'compat' ? 'compatible engine (for older iPhones)' : 'current engine'; }
 const IS_PHONE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent);
 const ENGINE = { maxPages: IS_IOS ? 8192 : 16384, single: IS_PHONE }; // 512 MB on iOS, 1 GB elsewhere
 // Engine settings, tried in order until one works on this phone; the winner is remembered.
@@ -27,6 +36,7 @@ export const ENGINE_CONFIGS = [
 let engineCfg = 0;
 try { engineCfg = Math.min(ENGINE_CONFIGS.length - 1, +(localStorage.getItem('lia.engineCfg') || 0)); } catch {}
 export function engineSetting() { return ENGINE_CONFIGS[engineCfg].name; }
+if (engineKind === 'compat') useCompatModels();
 // Engine version 3: forget fallbacks remembered while the old engine (4 GB reservation) was cached.
 try {
   if (localStorage.getItem('lia.engineVer') !== '3') {
@@ -56,7 +66,7 @@ export const modelState = { en: 'unknown', tet: 'unknown' }; // unknown | loadin
 
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./whisper-worker.js' + (engineKind === 'compat' ? '?engine=compat' : ''), import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') { for (const fn of progressListeners) fn(data); return; }
     if (data.type === 'safe-mode') { try { localStorage.setItem('lia.safeSessions', '1'); } catch {} return; }
@@ -72,7 +82,8 @@ function call(msg, transfer) {
   const id = ++reqId;
   let safe = false; try { safe = localStorage.getItem('lia.safeSessions') === '1'; } catch {}
   let cfg = ENGINE_CONFIGS[engineCfg];
-  try { const f = +(localStorage.getItem('lia.testFailCfgs') || 0); if (engineCfg < f) cfg = { ...cfg, testFail: true }; } catch {}
+  if (engineKind === 'compat') cfg = { ...cfg, threads: 1 }; // the older engine hangs when multi-threaded
+  try { const f = +(localStorage.getItem('lia.testFailCfgs') || 0); if (engineCfg < f && engineKind !== 'compat') cfg = { ...cfg, testFail: true }; } catch {}
   return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe, maxPages: ENGINE.maxPages, single: ENGINE.single, cfg }, transfer || []); });
 }
 export function onModelProgress(fn) { progressListeners.add(fn); return () => progressListeners.delete(fn); }
@@ -98,6 +109,17 @@ export async function loadModel(lang) {
       attempts.push(`${m.isSmall ? 'small model, ' : ''}${ENGINE_CONFIGS[ci].name}: ${short(e)}`);
       if (!engineError(e)) { modelState[lang] = 'error'; throw e; } // e.g. no internet: don't keep trying
     }
+  }
+  // The "Could not find OrtValue" failure is the iOS < 17.5 Safari bug: switch to the older engine.
+  if (engineKind !== 'compat' && attempts.some(a => /OrtValue/.test(a))) {
+    resetWorker(); engineKind = 'compat'; engineCfg = 0; useCompatModels();
+    for (const fn of progressListeners) fn({ status: 'retry', model: m.id, text: 'Trying the compatible engine for older iPhones (downloads about 22 MB once)…' });
+    await new Promise(r => setTimeout(r, 1200));
+    try {
+      await tryLoad();
+      try { localStorage.setItem('lia.engineKind', 'compat'); localStorage.setItem('lia.engineCfg', '0'); } catch {}
+      return 'compat';
+    } catch (e) { attempts.push(`compatible engine: ${short(e)}`); if (!engineError(e)) { modelState[lang] = 'error'; throw e; } }
   }
   // Last resort: the small model with the safest setting.
   if (!m.isSmall) {
