@@ -1,7 +1,7 @@
 // Listen mode: record a long Tetun conversation continuously, transcribe and translate it
 // piece by piece while it goes on, then summarise it and save it.
 import * as db from './voicedb.js';
-import { stream, transcribeRaw, correctTetun, isDownloaded, audioQuality } from './speech.js';
+import { stream, transcribeRaw, correctTetun, isDownloaded, hasSpeech } from './speech.js';
 import { translate } from './translate.js';
 import { learnTranscript, learnTranslation } from './learn.js';
 import { summarise, summaryText, fmt } from './summary.js';
@@ -16,7 +16,24 @@ export function initListen(uiHelpers) { ui = uiHelpers; }
 async function keepAwake() {
   try { if ('wakeLock' in navigator) S.wake = await navigator.wakeLock.request('screen'); } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (S.rec && document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => {
+  if (!S.rec || document.visibilityState !== 'visible') return;
+  keepAwake();
+  S.rec.resume();
+  // iOS stops the microphone when the screen locks or another app takes over.
+  setTimeout(() => {
+    if (S.rec && !S.rec.alive()) {
+      ui.toast('Recording stopped when the phone was locked or switched apps. What was recorded is being translated and saved.', 7000);
+      stop();
+    }
+  }, 600);
+});
+export function isRecording() { return !!S.rec; }
+function updateBanner() {
+  const b = document.getElementById('recBanner');
+  if (b) b.hidden = !(S.rec && document.body.dataset.view !== 'listen');
+}
+setInterval(updateBanner, 1000);
 
 export async function renderListen() {
   const el = document.getElementById('listenBody');
@@ -31,13 +48,13 @@ export async function renderListen() {
         ${speakers.map(s => `<option value="${esc(s.id)}" ${V.speakerId === s.id ? 'selected' : ''}>${esc(s.id)}${s.nick ? ' · ' + esc(s.nick) : ''} (consented: audio also used for training)</option>`).join('')}
         <option value="" ${V.speakerId ? '' : 'selected'}>Someone else (audio kept for replay only, not for training)</option></select></label>
       <label class="field"><span><input type="checkbox" id="lsKnow"> They know this conversation is being recorded</span></label>
-      <label class="field"><span><input type="checkbox" id="lsAudio" checked> Keep the audio so I can replay it</span></label>
+      <label class="field"><span><input type="checkbox" id="lsAudio" checked> Keep the audio (for replay, and for training if the speaker consented)</span></label>
       ${isDownloaded('tet') ? '' : '<p class="src-tag">The Tetun speech pack downloads first (about 77 MB). Use Wi-Fi.</p>'}
       <p style="text-align:center;margin:14px 0 4px"><button class="mic" id="lsStart" aria-label="Start recording the conversation"><span class="ring"></span><svg class="ic"><use href="#i-mic"/></svg></button></p>
       <p class="src-tag" style="text-align:center">Keep the app open with the screen on while recording. Place the phone between you, about an arm's length from the speaker.</p>
     </div>
     <p class="label" style="margin-top:14px">Saved conversations</p>
-    ${convs.length ? convs.map(c => `<button class="row" data-conv="${esc(c.id)}"><small>${esc(new Date(c.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))} · ${fmt(c.duration)}${c.speakerId ? ' · ' + esc(c.speakerId) : ''}</small><b>${esc((c.summary && c.summary.mainMessage) || '(no speech recognised)')}</b><span>${c.segments.length} parts</span></button>`).join('') : '<p class="empty">No saved conversations yet.</p>'}`;
+    ${convs.length ? convs.map(c => `<button class="row" data-conv="${esc(c.id)}"><small>${esc(new Date(c.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))} · ${fmt(c.duration)}${c.speakerId ? ' · ' + esc(c.speakerId) : ''}</small><b>${esc((c.summary && c.summary.mainMessage) || (c.segments[0] && c.segments[0].en) || '(no speech recognised)')}</b><span>${c.segments.length} parts</span></button>`).join('') : '<p class="empty">No saved conversations yet.</p>'}`;
   document.getElementById('lsStart').onclick = start;
   for (const b of el.querySelectorAll('[data-conv]')) b.onclick = () => openConversation(b.dataset.conv);
 }
@@ -80,8 +97,7 @@ async function pump() {
     while (S.queue.length) {
       const piece = S.queue.shift();
       renderLive();
-      const q = audioQuality(piece.audio);
-      if (q.tooQuiet) continue;
+      if (!hasSpeech(piece.audio)) continue; // silence / background noise: Whisper would invent words
       let raw = '';
       try { raw = await transcribeRaw('tet', piece.audio); } catch (e) { ui.toast(`Speech engine: ${e.message}`, 5000); raw = ''; }
       const tet = raw ? correctTetun(raw) : '';
@@ -89,11 +105,14 @@ async function pump() {
       const en = translate(tet, 'tet-en').text;
       const seg = { t0: piece.t0, t1: piece.t1, raw, tet, en };
       const i = S.conv.segments.length;
-      if (S.conv.speakerId) {
-        const clip = await db.addClip({ speakerId: S.conv.speakerId, audio: piece.audio, raw, text: tet, translation: en, source: 'conversation', status: 'unchecked' });
-        seg.clipId = clip.id;
-      } else if (S.conv.keepAudio) await db.putConvAudio(S.conv.id + ':' + i, piece.audio);
+      if (S.conv.keepAudio) {
+        if (S.conv.speakerId) {
+          const clip = await db.addClip({ speakerId: S.conv.speakerId, audio: piece.audio, raw, text: tet, translation: en, source: 'conversation', status: 'unchecked' });
+          seg.clipId = clip.id;
+        } else await db.putConvAudio(S.conv.id + ':' + i, piece.audio);
+      }
       S.conv.segments.push(seg);
+      S.conv.duration = Math.max(S.conv.duration, piece.t1); // kept up to date in case the app is closed mid-way
       await db.saveConversation(S.conv);
       renderLive();
     }

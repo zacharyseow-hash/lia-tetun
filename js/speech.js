@@ -417,11 +417,14 @@ function resample(buf, from, to) {
 }
 
 // ---------------------------------------------------------------- Recogniser facade
+let deviceFailed = false; // the phone's own recogniser errored this session: stay offline
 export function pickEngine(lang) {
   if (lang === 'tet') return 'whisper';
-  if (speechSettings.engine === 'device') return deviceSpeechAvailable ? 'device' : 'whisper';
-  if (speechSettings.engine === 'whisper') return 'whisper';
-  return deviceSpeechAvailable && navigator.onLine ? 'device' : 'whisper';
+  if (speechSettings.engine === 'whisper' || deviceFailed || !deviceSpeechAvailable) return 'whisper';
+  if (speechSettings.engine === 'device') return 'device';
+  // Auto: the tested offline pack whenever it is downloaded; the phone's live recogniser only
+  // when online and the pack isn't there yet.
+  return isDownloaded(lang) || !navigator.onLine ? 'whisper' : 'device';
 }
 
 /** Start listening. Returns a controller with stop(). Callbacks: onPartial(text), onFinal(text), onStatus(msg), onError(err). */
@@ -447,9 +450,9 @@ function listenDevice(lang, cb) {
   };
   rec.onerror = (e) => {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
-    if (e.error === 'network') cb.onError(new Error('Live recognition needs internet. Switch speech to "Offline" in settings, or connect.'));
-    else if (e.error === 'not-allowed') cb.onError(new Error('Microphone permission was blocked. Allow it in your browser settings.'));
-    else cb.onError(new Error('Speech recognition error: ' + e.error));
+    if (e.error === 'not-allowed') { cb.onError(new Error('Microphone permission was blocked. Allow it in your browser settings.')); return; }
+    deviceFailed = true; // network, service-not-allowed, etc.: use the offline pack from now on
+    cb.onError(new Error("The phone's live recogniser isn't available. Lia switched to offline speech: tap the microphone again."));
   };
   rec.onend = () => { if (!stopped) { try { rec.start(); } catch { cb.onFinal(finalText.trim()); } } else cb.onFinal(finalText.trim()); };
   rec.start();
@@ -466,7 +469,7 @@ async function listenWhisper(lang, cb) {
   if (lang === 'tet' && speechSettings.tetLM) await loadTetunLM();
   await cap.start(cb.onLevel);
   cb.onStatus(lang === 'tet' ? 'Listening (Tetun beta)…' : 'Listening (offline)…');
-  let busy = false, stopped = false, lastLen = 0;
+  let busy = false, stopped = false, lastLen = 0, longNotified = false;
   const fix = t => (lang === 'tet' ? correctTetun(t) : t);
   // live partials: re-transcribe the growing buffer whenever the worker is free
   const tick = async () => {
@@ -474,9 +477,11 @@ async function listenWhisper(lang, cb) {
     const secs = cap.seconds();
     if (!busy && secs > 1 && secs - lastLen > 1.2 && secs < 28) {
       busy = true; lastLen = secs;
-      try { const t = await whisperTranscribe(lang, cap.audio()); if (!stopped && t) cb.onPartial(fix(t)); } catch (e) { /* partial failures are not fatal */ }
+      const a = cap.audio();
+      try { if (hasSpeech(a)) { const t = await whisperTranscribe(lang, a); if (!stopped && t) cb.onPartial(fix(t)); } } catch (e) { /* partial failures are not fatal */ }
       busy = false;
     }
+    if (secs >= 90 && !stopped && !longNotified && cb.onLongStop) { longNotified = true; cb.onLongStop(); } // use Long conversation for more
     if (!stopped) setTimeout(tick, 300);
   };
   setTimeout(tick, 800);
@@ -487,7 +492,7 @@ async function listenWhisper(lang, cb) {
       cap.stop();
       cb.onStatus('Transcribing…');
       const audio = cap.audio();
-      if (audio.length < 16000 * 0.4) { cb.onFinal(''); return; }
+      if (audio.length < 16000 * 0.4 || !hasSpeech(audio)) { cb.onFinal(''); return; }
       try { const t = await whisperTranscribe(lang, audio); cb.onFinal(fix(t), { raw: t, audio }); }
       catch (e) { cb.onError(e); }
     },
@@ -563,6 +568,9 @@ export async function stream({ onSegment, onLevel }) {
   src.connect(proc); proc.connect(ctx.destination);
   return {
     seconds: () => total,
+    /** false once iOS has cut the microphone off (screen locked, app switched, phone call). */
+    alive: () => !stopped && media.getAudioTracks().some(t => t.readyState === 'live') && ctx.state !== 'closed',
+    resume: () => { try { if (ctx.state === 'suspended') ctx.resume(); } catch {} },
     async stop() {
       stopped = true;
       try { proc.disconnect(); src.disconnect(); } catch {}
@@ -576,3 +584,33 @@ export async function stream({ onSegment, onLevel }) {
 /** How common a Tetun word is (word-pair model counts if loaded, else the example corpus). */
 export function wordCount(key) { return (LM && LM.u[key]) || D.freq[key] || 0; }
 export function lmTotal() { return LM ? LM.n : 50000; }
+
+/**
+ * Is there actual speech in this audio? Whisper "hears" words in silence and steady noise
+ * (English: "you"; Tetun via Indonesian: invented sentences), so audio without speech must
+ * never reach it. Speech has short loud frames well above the background level, while
+ * silence, wind or a steady hum stays flat.
+ */
+export function hasSpeech(audio, rate = 16000) {
+  const frame = Math.round(rate * 0.02), n = Math.floor(audio.length / frame);
+  if (n < 10) return false;
+  const rms = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    let s = 0; const o = f * frame;
+    for (let i = 0; i < frame; i++) { const x = audio[o + i]; s += x * x; }
+    rms[f] = Math.sqrt(s / frame);
+  }
+  const sorted = Array.from(rms).sort((a, b) => a - b);
+  const p10 = sorted[Math.floor(n * 0.1)], p95 = sorted[Math.floor(n * 0.95)];
+  const floor = Math.max(p10, 0.0015);
+  const thr = Math.max(0.012, floor * 4);
+  const loudFrames = Array.from(rms).filter(r => r > thr);
+  // at least a quarter-second of clearly louder-than-background frames, and real variation
+  if (!(loudFrames.length * 0.02 >= 0.25 && p95 / floor > 4)) return false;
+  // Speech rises and falls with every syllable; a hum, engine or fan stays flat.
+  const mean = loudFrames.reduce((a, b) => a + b, 0) / loudFrames.length;
+  const cv = Math.sqrt(loudFrames.reduce((a, b) => a + (b - mean) ** 2, 0) / loudFrames.length) / mean;
+  let onsets = 0, below = true;
+  for (let f = 0; f < n; f++) { if (below && rms[f] > thr) { onsets++; below = false; } else if (rms[f] < thr * 0.6) below = true; }
+  return cv > 0.25 || onsets >= 3;
+}

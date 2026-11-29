@@ -1,11 +1,12 @@
 // Service worker: keeps the whole app (code, dictionary, phrasebook, speech engine
 // runtime) available offline. Speech model weights are cached separately by
 // transformers.js in the "transformers-cache" store.
-const VERSION = 'lia-v1.2.4';
+const VERSION = 'lia-v1.3.0';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/dict.js', 'js/translate.js', 'js/text.js', 'js/speech.js', 'js/tts.js', 'js/store.js', 'js/whisper-worker.js', 'js/piper.js',
-  'js/voicedb.js', 'js/learn.js', 'js/voices.js', 'js/zip.js', 'js/ocr.js', 'js/listen.js', 'js/summary.js',
+  'js/voicedb.js', 'js/learn.js', 'js/voices.js', 'js/zip.js', 'js/ocr.js', 'js/listen.js', 'js/summary.js', 'js/readiness.js', 'js/guide.js',
+  'assets/selftest/en.wav', 'assets/selftest/tet.wav',
   'data/tet.json', 'data/eng.json', 'data/examples.json', 'data/freq.json', 'data/phrasebook.json', 'data/casual.json', 'data/tetun-lm.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
 ];
@@ -25,6 +26,17 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
+    // Carry over files cached on first use (e.g. the older-iPhone engine in vendor/compat/) so an
+    // app update never removes something that was ready offline.
+    const cur = await caches.open(VERSION);
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('lia-v') || k === VERSION) continue;
+      const old = await caches.open(k);
+      for (const req of await old.keys()) {
+        if (!/\/(vendor|voices)\//.test(new URL(req.url).pathname)) continue;
+        if (!(await cur.match(req, { ignoreSearch: true }))) { const r = await old.match(req); if (r) await cur.put(req, r); }
+      }
+    }
     for (const k of await caches.keys()) if (k.startsWith('lia-') && k !== VERSION) await caches.delete(k);
     await self.clients.claim();
   })());

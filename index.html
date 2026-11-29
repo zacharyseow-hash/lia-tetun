@@ -19,6 +19,7 @@
 <body>
 <div class="tais" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
+<button class="rec-banner" id="recBanner" hidden>● Long conversation still recording · tap to return</button>
 <header class="top">
   <h1 class="brand">Lia</h1>
   <span id="netBadge" class="badge" role="status"></span>
@@ -29,6 +30,7 @@
 <main>
   <!-- ============ TRANSLATE ============ -->
   <section class="view" id="view-translate" aria-label="Translate">
+    <button class="ready-banner" id="readyBanner" hidden></button>
     <button class="collect-chip" data-collect-chip hidden></button>
     <div class="dir-row">
       <div class="seg" role="tablist" aria-label="Translation direction">
@@ -47,6 +49,7 @@
       </div>
       <textarea id="srcText" rows="2" placeholder="Tap the microphone, or type here" aria-label="Text to translate"></textarea>
       <div id="srcWords" class="word-row" hidden></div>
+      <button class="ready-banner" id="dirHint" hidden></button>
     </div>
 
     <div class="card out-card" id="outCard" hidden>

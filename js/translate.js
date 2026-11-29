@@ -137,7 +137,7 @@ export function tetChunks(sentence) {
       const fn = T[key];
       const heads = tetHeads(surf);
       if (fn) hit = { n, c: { src: surf, key, ...fn, pos: fn.pos || '', status: 'fn', heads } };
-      else if (heads.length) {
+      else if (heads.length && !(n === 1 && key.length === 1)) { // a lone letter is never a word to translate
         const head = heads[0];
         const pos = sensePos(head);
         hit = { n, c: { src: surf, key, en: firstGloss(D.tet[head][0][1]), pos, role: '', status: 'dict', heads } };
@@ -184,6 +184,8 @@ function disambiguate(c) {
       Object.assign(x, { role: 'possmark', en: "'s" });
     } else if (x.role === 'pron' && x.key === 'sira' && i > 0 && isNounish(prev)) {
       Object.assign(x, { role: 'pl', en: '' });
+    } else if (x.key === 'los' && prev && prev.pos === 'adj' && x.role !== 'intens') {
+      Object.assign(x, { en: 'very', role: 'intens', pos: 'adv' }); // baratu loos = very cheap
     } else if (x.role === 'wh' && x.key === 'nebe' && i > 0 && isNounish(prev) && next) {
       Object.assign(x, { role: 'rel', en: 'which' });
     }
@@ -268,6 +270,7 @@ function realiseTetToEn(chunks, isQ) {
   let i = 0;
   while (c[i] && (c[i].role === 'excl' || c[i].role === 'whf' || c[i].role === 'lets' || c[i].role === 'conj')) pre.push(c[i++]);
   if (isQ && pre.length && pre[pre.length - 1].role === 'whf') c.splice(i, 0, { ...pre.pop(), role: 'wh' });
+  if (isQ && c.length > i + 1 && c[c.length - 1].role === 'whf') c[c.length - 1] = { ...c[c.length - 1], role: 'wh' };
   if (c[i] && c[i].role === 'wh' && isQ) { c.push(c.splice(i, 1)[0]); }
   let subj = null;
   if (c[i] && (c[i].role === 'pron' || isNounish(c[i]) || c[i].role === 'dem' || c[i].role === 'dem1')) subj = c[i++];
@@ -318,6 +321,9 @@ function realiseTetToEn(chunks, isQ) {
   }
   if (!verb && want) { verb = { en: 'want', pos: 'v' }; want = false; }
   if (isQ && !wh && !ynq) ynq = true;
+  // di'ak: "well" for people ("Ha'u di'ak" = I am well), "good" for things ("Hahán ne'e di'ak")
+  if (subj && subj.role !== 'pron') for (const x of rest) if (x.key === 'diak') x.en = 'good';
+  for (let k = 0; k + 1 < rest.length; k++) if (rest[k].pos === 'adj' && rest[k + 1].role === 'intens') { const t = rest[k]; rest[k] = rest[k + 1]; rest[k + 1] = t; k++; }
   const restEn = rest.map(x => x.en).filter(Boolean).join(' ');
   let subjEn = subj ? subj.en : '';
   if (subj && subj.pos === 'n' && !subj.parts && subj.status !== 'name') subjEn = 'the ' + subjEn;
@@ -354,7 +360,7 @@ function realiseTetToEn(chunks, isQ) {
     // imperative / fragment
     body = [neg ? "don't" : '', want ? 'want to' : '', modal || '', vBase, restEn].filter(Boolean).join(' ');
   } else if (copular) {
-    const adjOnly = rest.length && rest.every(x => x.pos === 'adj' || x.pos === 'adv' || x.role === 'intens' || x.pos === 'np' || x.pos === 'n' || x.pos === 'name' || x.status === 'unknown');
+    const adjOnly = rest.length && rest.every(x => x.pos === 'adj' || x.pos === 'adv' || x.role === 'intens' || x.pos === 'np' || x.pos === 'n' || x.pos === 'name' || x.status === 'unknown' || x.role === 'prep' || x.pos === 'prep');
     if (subj && (adjOnly || beOverride)) body = [subjEn, beOverride || be, neg ? 'not' : '', also ? 'also' : '', restEn].filter(Boolean).join(' ');
     else body = [subjEn, neg ? 'not' : '', restEn].filter(Boolean).join(' ');
   } else {
@@ -382,7 +388,8 @@ function splitSentences(text) {
 
 /** Tetun -> English. Returns {text, literal, chunks, coverage, verified, similar} */
 export function tetToEn(text) {
-  const sentences = splitSentences(text);
+  // a verified pair can span several sentences: try the whole input first
+  const sentences = settings.useVerified && D.exByTet.has(fkey(text)) ? [String(text).trim()] : splitSentences(text);
   const out = [], literal = [], allChunks = [], srcs = new Set();
   let verifiedCount = 0;
   for (const s of sentences) {
@@ -675,7 +682,7 @@ function npTet(np, predicative = false) {
 
 /** English -> Tetun. */
 export function enToTet(text) {
-  const sentences = splitSentences(text);
+  const sentences = settings.useVerified && D.exByEn.has(enNorm(text)) ? [String(text).trim()] : splitSentences(text);
   const out = [], literal = [], allChunks = [], srcs = new Set();
   let verifiedCount = 0;
   for (const s of sentences) {

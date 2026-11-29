@@ -9,7 +9,9 @@ import { escapeHtml as esc, fkey, words } from './text.js';
 import { loadLearning } from './learn.js';
 import { initVoices, renderVoices, collectingFor, saveConversationClip, confirmLastClip, learnTranslation, learnWord, updateChips, V } from './voices.js';
 import { loadImage, readLines, guessLanguage, drawOverlay } from './ocr.js';
-import { initListen, renderListen } from './listen.js';
+import { initListen, renderListen, isRecording } from './listen.js';
+import { checkReadiness, selfTest } from './readiness.js';
+import { GUIDE_HTML } from './guide.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -94,10 +96,19 @@ function runTranslate(save = false) {
   const text = $('#srcText').value.trim();
   autoGrow($('#srcText'));
   if (!text || !D.ready) {
+    $('#dirHint').hidden = true;
     $('#outCard').hidden = true; $('#emptyHint').hidden = false; $('#srcWords').hidden = true; state.result = null; return;
   }
   const r = translate(text, state.dir);
   state.result = r;
+  // typed or pasted in the other language? offer to switch direction
+  const hint = $('#dirHint');
+  const lang = text.split(/\s+/).length >= 2 ? guessLanguage(text) : srcLang();
+  if (lang !== srcLang() && !r.verified) {
+    hint.hidden = false;
+    hint.textContent = lang === 'tet' ? 'This looks like Tetun. Tap to translate Tetun → English.' : 'This looks like English. Tap to translate English → Tetun.';
+    hint.onclick = () => { setDir(lang === 'tet' ? 'tet-en' : 'en-tet'); $('#srcText').value = text; runTranslate(true); };
+  } else hint.hidden = true;
   $('#emptyHint').hidden = true;
   $('#outCard').hidden = false;
   renderOutput(r);
@@ -156,6 +167,7 @@ function setMicIdle(msg) {
 }
 
 async function toggleMain() {
+  if (!state.rec && isRecording()) { toast('A long conversation is recording. Stop it first (tap the red bar).'); return; }
   if (state.rec) { const r = state.rec; state.rec = null; $('#micBtn').classList.remove('on'); $('#micBtn').classList.add('busy'); await r.stop(); return; }
   const lang = srcLang();
   const m = $('#micBtn');
@@ -176,6 +188,7 @@ async function toggleMain() {
         setMicIdle(t ? 'Done. Tap to speak again' : "Didn't catch that. Try again closer to the mic.");
       },
       onError: (e) => { state.rec = null; setMicIdle(); toast(e.message, 5000); },
+      onLongStop: () => { toast('Stopped after 90 seconds. For longer speech use Talk → Long conversation.', 5000); if (state.rec) toggleMain(); },
       onLevel: null,
     });
     m.classList.remove('busy'); m.classList.add('on');
@@ -255,6 +268,7 @@ function talkRender(dir, srcText, r, interim = false) {
 }
 
 async function toggleTalk(dir, btn) {
+  if (!state.rec && isRecording()) { toast('A long conversation is recording. Stop it first (tap the red bar).'); return; }
   if (state.rec) {
     const r = state.rec; state.rec = null;
     $$('#view-talk .mic').forEach(b => b.classList.remove('on')); btn.classList.add('busy');
@@ -275,6 +289,7 @@ async function toggleTalk(dir, btn) {
         commitTalk(dir, t);
       },
       onError: (e) => { state.rec = null; btn.classList.remove('on', 'busy'); toast(e.message, 5000); },
+      onLongStop: () => { toast('Stopped after 90 seconds. For longer speech use Long conversation.', 5000); if (state.rec) toggleTalk(dir, btn); },
     });
     btn.classList.remove('busy'); btn.classList.add('on');
   } catch (e) { state.rec = null; btn.classList.remove('on', 'busy'); toast(`Couldn't start speech: ${e.message}`, 5000); }
@@ -374,21 +389,29 @@ function packHtml(lang) {
 function openSettings() {
   const s = store.get('settings', {});
   openSheet('Settings', `
+    <div class="set-row"><button class="btn" id="guideBtn">${icon('book')}Field guide: preparing, tips and fixing problems</button></div>
+    <div class="set-row" id="readyRow"><b>Offline readiness</b><p>Before travelling, check that everything works with no internet.</p>
+      <div id="readyList"><p class="src-tag">Checking…</p></div>
+      <p class="row-actions"><button class="btn" id="readyCheck">${icon('check')}Check again</button><button class="btn primary" id="readyTest">Run full self-test</button></p>
+      <div id="readyTestOut"></div></div>
     <div class="set-row"><b>Offline speech packs</b><p>Speech recognition that runs on this phone with no internet. Download once on Wi-Fi.</p></div>
     ${packHtml('en')}${packHtml('tet')}
-    <div class="set-row"><b>English speech engine</b><p>Auto uses the phone's live recogniser when online, and the offline pack when not.</p>
-      ${segHtml('engine', [['auto', 'Auto'], ['device', 'Phone'], ['whisper', 'Offline']], s.engine || 'auto')}</div>
-    <div class="set-row"><b>Tetun speech: listen as</b><p>No speech model has been trained on Tetun yet. Lia hears Tetun through a related language's sounds, then matches every word to the Tetun dictionary.</p>
-      ${segHtml('tetProxy', [['indonesian', 'Indonesian'], ['portuguese', 'Portuguese'], ['malay', 'Malay']], s.tetProxy || 'indonesian')}</div>
-    <div class="set-row"><b>Tetun voice (read aloud)</b><p>The phone voice is an Indonesian voice reading Tetun: no download, and the clearest in Lia's tests. Neural voices are Tetun-trained (about 64 MB each, experimental, licence not yet stated by their authors).</p>
-      ${segHtml('tetVoice', [['system', 'Phone voice'], ['bvk-pt', 'Neural A'], ['bvk-id', 'Neural B']], s.tetVoice || 'system')}
-      <p style="margin-top:10px"><button class="btn" id="voiceSample">${icon('volume')}Play sample</button> <small id="voiceStatus" style="color:var(--ink-3)"></small></p></div>
+    <div class="set-row"><b>Tetun read-aloud</b><p>An Indonesian phone voice reads the Tetun spelling (no download needed).</p>
+      <p><button class="btn" id="voiceSample">${icon('volume')}Play sample</button> <small id="voiceStatus" style="color:var(--ink-3)"></small></p></div>
     <div class="set-row"><b>"Thank you" as</b><p>In Tetun the speaker's gender decides: men say obrigadu, women say obrigada.</p>
       ${segHtml('gender', [['m', 'Obrigadu'], ['f', 'Obrigada']], s.gender || 'm')}</div>
     <div class="set-row"><b>"You" as</b><p>Ita is polite and safe with anyone. Ó is for close friends, children and family.</p>
       ${segHtml('youForm', [['ita', 'Ita (polite)'], ['o', 'Ó (familiar)']], s.youForm || 'ita')}</div>
     <div class="set-row"><b>Appearance</b>${segHtml('theme', [['auto', 'Auto'], ['light', 'Sand'], ['dark', 'Night']], s.theme || 'auto')}
       <div style="height:8px"></div>${segHtml('size', [['normal', 'Normal text'], ['large', 'Large text']], s.size || 'normal')}</div>
+    <details class="set-row"><summary><b>Advanced (leave as they are unless told otherwise)</b></summary>
+      <div class="set-row"><b>English speech engine</b><p>Auto uses the offline pack once it is downloaded. "Phone" uses the iPhone's own recogniser, which needs internet.</p>
+        ${segHtml('engine', [['auto', 'Auto'], ['device', 'Phone'], ['whisper', 'Offline']], s.engine || 'auto')}</div>
+      <div class="set-row"><b>Tetun speech: listen as</b><p>Lia hears Tetun through a related language's sounds; Indonesian measured best.</p>
+        ${segHtml('tetProxy', [['indonesian', 'Indonesian'], ['portuguese', 'Portuguese'], ['malay', 'Malay']], s.tetProxy || 'indonesian')}</div>
+      <div class="set-row"><b>Experimental neural Tetun voices</b><p>About 64 MB each, less clear than the phone voice in tests, licence not stated by their authors.</p>
+        ${segHtml('tetVoice', [['system', 'Phone voice'], ['bvk-pt', 'Neural A'], ['bvk-id', 'Neural B']], s.tetVoice || 'system')}</div>
+    </details>
     <div class="set-row"><b>About the translations</b><p>Lia never sends your words anywhere. It first looks for a verified sentence (tetun.org examples and the Peace Corps Tetun course), then translates with the tetun.org dictionary and Tetun grammar rules. Words it doesn't know are marked, not guessed.</p>
       <p>Dictionary: tetun.org (data from Dili Institute of Technology and INL). Phrasebook: based on the Peace Corps East Timor Tetun Language Course (3rd ed.). Offline speech: OpenAI Whisper via transformers.js.</p></div>
     <p class="src-tag" id="storageInfo"></p>`);
@@ -396,6 +419,48 @@ function openSettings() {
   if (vs) vs.textContent = (s.tetVoice || 'system') === 'system' ? (tts.systemTetunVoiceName() ? `Using ${tts.systemTetunVoiceName()}` : 'No Indonesian voice found on this device') : '';
   $('#voiceSample').onclick = () => tts.speak("Bondia! Ita di'ak ka lae? Ha'u hakarak hemu bee.", 'tet').catch(e => toast(e.message));
   navigator.storage?.estimate?.().then(e => { const el = $('#storageInfo'); if (el) el.textContent = `Storage used on this phone: ${Math.round((e.usage || 0) / 1e6)} MB`; });
+  renderReadiness();
+  $('#guideBtn').onclick = () => openSheet('Field guide', GUIDE_HTML);
+  $('#readyCheck').onclick = renderReadiness;
+  $('#readyTest').onclick = runSelfTest;
+}
+
+function checkHtml(c) {
+  const cls = c.ok ? (c.warn ? 'warn' : 'ok') : 'bad';
+  const fixBtn = c.fix === 'reload' ? ' <button class="chip" data-ready-fix="reload">Reload now</button>' : c.fix && c.fix.startsWith('pack-') ? ` <button class="chip" data-ready-fix="${c.fix}">Download</button>` : '';
+  return `<div class="check ${cls}">${icon(c.ok && !c.warn ? 'check' : 'alert')}<div><b>${esc(c.title)}</b>${fixBtn}${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</div></div>`;
+}
+async function renderReadiness() {
+  const el = $('#readyList'); if (!el) return;
+  try {
+    const checks = await checkReadiness();
+    el.innerHTML = checks.map(checkHtml).join('');
+    const bad = checks.filter(c => !c.ok).length;
+    updateReadyBanner(bad);
+    for (const b of $$('[data-ready-fix]')) b.onclick = () => {
+      const f = b.dataset.readyFix;
+      if (f === 'reload') location.reload();
+      else { const lang = f.slice(5); const btn = $(`[data-pack="${lang}"]`); if (btn) { btn.scrollIntoView({ block: 'center' }); downloadPack(lang, btn).then(renderReadiness); } }
+    };
+  } catch (e) { el.innerHTML = `<p class="src-tag">Couldn't check: ${esc(e.message)}</p>`; }
+}
+async function runSelfTest() {
+  const out = $('#readyTestOut'), btn = $('#readyTest');
+  btn.disabled = true;
+  out.innerHTML = '<p class="src-tag" id="stStep">Starting…</p>';
+  try {
+    const res = await selfTest((t) => { const s = $('#stStep'); if (s) s.textContent = t; });
+    const allOk = res.every(r => r.ok);
+    out.innerHTML = `<p><b>${allOk ? 'All tests passed' : 'Some tests failed'}${navigator.onLine ? '' : ' (offline)'}</b></p>` + res.map(r => checkHtml({ ok: r.ok, title: r.title, detail: r.detail })).join('') +
+      (allOk && navigator.onLine ? '<p class="src-tag">For a real offline test, turn on Aeroplane mode, reopen Lia from the Home Screen and run this again.</p>' : '');
+  } catch (e) { out.innerHTML = `<p class="src-tag">Self-test stopped: ${esc(e.message)}</p>`; }
+  btn.disabled = false;
+}
+function updateReadyBanner(bad) {
+  const b = $('#readyBanner'); if (!b) return;
+  b.hidden = !bad;
+  b.textContent = `⚠ Lia isn't fully ready for offline use (${bad} issue${bad > 1 ? 's' : ''}). Tap to check.`;
+  b.onclick = openSettings;
 }
 
 async function downloadPack(lang, btn) {
@@ -521,6 +586,7 @@ function bind() {
   $('#talkLogBtn').onclick = showTalkLog;
   $('#listenBtn').onclick = () => showView('listen');
   $('#listenBack').onclick = () => showView('talk');
+  $('#recBanner').onclick = () => showView('listen');
 
   // phrasebook, dictionary, history
   $('#phraseSearch').addEventListener('input', () => { if (!$('#phraseSearch').value.trim()) currentTopic = null; renderTopics(); });
@@ -575,6 +641,8 @@ async function boot() {
   try { await initVoices({ toast, openSheet, closeSheet, icon }); } catch (e) { console.warn('Voice store unavailable', e); }
   initListen({ toast, openSheet, closeSheet, icon });
   setDir(state.dir);
+  // quick readiness check a few seconds after start (cheap): shows a banner if something is missing
+  setTimeout(() => checkReadiness().then(cs => updateReadyBanner(cs.filter(c => !c.ok).length)).catch(() => {}), 4000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(() => {
       if (self.crossOriginIsolated) return;

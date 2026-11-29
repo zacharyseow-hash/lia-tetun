@@ -2,7 +2,7 @@
 // and let Lia learn from them right away (see learn.js).
 import { D } from './dict.js';
 import * as db from './voicedb.js';
-import { record, transcribeRaw, audioQuality, correctTetun, MODELS, isDownloaded } from './speech.js';
+import { record, transcribeRaw, audioQuality, correctTetun, MODELS, isDownloaded, hasSpeech } from './speech.js';
 import { learnTranscript, learnTranslation, learnWord, learningStats, learningExport, learningImport } from './learn.js';
 import { translate } from './translate.js';
 import * as tts from './tts.js';
@@ -58,7 +58,7 @@ async function setSpeaker(sp) {
 export async function saveConversationClip({ audio, raw, text, translation }) {
   if (!audio || !V.speaker) return null;
   const q = audioQuality(audio);
-  if (q.tooShort || q.tooQuiet) return null;
+  if (q.tooShort || q.tooQuiet || !hasSpeech(audio)) return null;
   const clip = await db.addClip({ speakerId: V.speaker.id, audio, raw, text, translation, source: 'conversation', status: 'unchecked' });
   V.lastClipId = clip.id;
   return clip;
@@ -221,7 +221,7 @@ async function promptSession() {
         take = await rec.stop(); rec = null;
         const q = audioQuality(take);
         draw();
-        if (q.tooQuiet) document.getElementById('pStatus').textContent = 'Very quiet. Move closer and try again.';
+        if (q.tooQuiet || !hasSpeech(take)) document.getElementById('pStatus').textContent = 'No clear speech detected. Move closer and try again.';
         else if (q.clipped) document.getElementById('pStatus').textContent = 'Too loud (distorted). Hold the phone a bit further away.';
         return;
       }
@@ -259,7 +259,7 @@ async function freeSession() {
     clearTimeout(timer);
     const audio = await rec.stop(); rec = null; $('fRec').classList.remove('on');
     const q = audioQuality(audio);
-    if (q.tooShort || q.tooQuiet) { $('fStatus').textContent = 'Too short or too quiet; not saved.'; return; }
+    if (q.tooShort || q.tooQuiet || !hasSpeech(audio)) { $('fStatus').textContent = 'No clear speech detected; not saved. Try again closer to the speaker.'; return; }
     $('fStatus').textContent = 'Saving…';
     let raw = '';
     if (isDownloaded('tet')) { try { raw = await transcribeRaw('tet', audio); } catch {} }

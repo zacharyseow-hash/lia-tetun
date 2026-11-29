@@ -233,3 +233,14 @@ body:not([data-view="translate"]) .mic-dock { display: none; }
 #view-listen { padding-bottom: 16px; }
 ul.sum { margin: 4px 0 12px; padding-left: 18px; }
 ul.sum li { margin-bottom: 8px; }
+
+.rec-banner { display: block; width: 100%; border: 0; background: var(--red); color: #fff; font: 600 14px var(--font); padding: 8px 12px; text-align: center; position: sticky; top: 0; z-index: 15; }
+
+.ready-banner { display: block; width: 100%; text-align: left; border: 1px solid var(--warn); background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 8px 12px; margin: 8px 0 0; font: 14px var(--font); }
+.check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.check .ic { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.check.ok .ic { color: var(--ok); } .check.bad .ic { color: var(--bad); } .check.warn .ic { color: var(--warn); }
+.check small { display: block; color: var(--ink-3); }
+
+details.set-row > summary { cursor: pointer; padding: 4px 0; }
+details.set-row[open] > summary { margin-bottom: 6px; }
