@@ -36,6 +36,7 @@ function getWorker() {
   worker = new Worker(new URL('./whisper-worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') { for (const fn of progressListeners) fn(data); return; }
+    if (data.type === 'safe-mode') { try { localStorage.setItem('lia.safeSessions', '1'); } catch {} return; }
     const p = pending.get(data.id);
     if (!p) return;
     pending.delete(data.id);
@@ -46,7 +47,8 @@ function getWorker() {
 }
 function call(msg, transfer) {
   const id = ++reqId;
-  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id }, transfer || []); });
+  let safe = false; try { safe = localStorage.getItem('lia.safeSessions') === '1'; } catch {}
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe }, transfer || []); });
 }
 export function onModelProgress(fn) { progressListeners.add(fn); return () => progressListeners.delete(fn); }
 

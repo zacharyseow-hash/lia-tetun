@@ -13,18 +13,38 @@ const pipes = new Map();
 
 const DEFAULT_DTYPE = { encoder_model: 'q8', decoder_model_merged: 'q8' }; // 77 MB; as fast as fp32 when multi-threaded
 
-async function getPipe(model, dtype = DEFAULT_DTYPE, device = 'wasm') {
-  const key = model + JSON.stringify(dtype) + device;
-  if (pipes.has(key)) return pipes.get(key);
-  const p = pipeline('automatic-speech-recognition', model, {
+// "Safe" sessions skip ONNX Runtime's extended graph fusions. On some phone browsers the
+// fused MatMulIntegerToFloat node it creates from the 8-bit models has no usable kernel
+// ("Failed to find args for kernel type string 'T3' ... MatMulIntegerToFloat").
+// Measured on 40 Tetun test clips: same accuracy (0.468 vs 0.471 WER) and speed, so it is the default.
+let safeSessions = true;
+const FUSION_ERROR = /MatMulIntegerToFloat|kernel type str|KernelDefTypes|Can.t create a session/i;
+
+function makePipe(model, dtype, device, safe) {
+  return pipeline('automatic-speech-recognition', model, {
     dtype,
     device,
+    ...(safe ? { session_options: { graphOptimizationLevel: 'basic' } } : {}),
     progress_callback: (e) => {
       if (e.status === 'progress' || e.status === 'done' || e.status === 'initiate') {
         self.postMessage({ type: 'progress', model, file: e.file, loaded: e.loaded, total: e.total, status: e.status });
       }
     },
   });
+}
+
+async function getPipe(model, dtype = DEFAULT_DTYPE, device = 'wasm') {
+  const key = model + JSON.stringify(dtype) + device;
+  if (pipes.has(key)) return pipes.get(key);
+  const p = (async () => {
+    try { return await makePipe(model, dtype, device, safeSessions); }
+    catch (err) {
+      if (safeSessions || !FUSION_ERROR.test(String(err && err.message || err))) throw err;
+      safeSessions = true;
+      self.postMessage({ type: 'safe-mode' });
+      return makePipe(model, dtype, device, true); // files are cached, so this is quick
+    }
+  })();
   pipes.set(key, p);
   try { return await p; } catch (err) { pipes.delete(key); throw err; }
 }
@@ -46,6 +66,7 @@ async function promptedTranscribe(asr, audio, language, prompt) {
 self.postMessage({ type: 'info', threads: env.backends.onnx.wasm.numThreads, isolated: self.crossOriginIsolated });
 self.onmessage = async ({ data }) => {
   const { type, id, model, audio, language, dtype, device } = data;
+  if (data.safe) safeSessions = true; // remembered from an earlier failure on this phone
   try {
     if (type === 'load') {
       await getPipe(model, dtype, device);

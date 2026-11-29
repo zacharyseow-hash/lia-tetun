@@ -1,7 +1,7 @@
 // Service worker: keeps the whole app (code, dictionary, phrasebook, speech engine
 // runtime) available offline. Speech model weights are cached separately by
 // transformers.js in the "transformers-cache" store.
-const VERSION = 'lia-v1.2.0';
+const VERSION = 'lia-v1.2.1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/dict.js', 'js/translate.js', 'js/text.js', 'js/speech.js', 'js/tts.js', 'js/store.js', 'js/whisper-worker.js', 'js/piper.js',
