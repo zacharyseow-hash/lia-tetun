@@ -1,7 +1,8 @@
 # Changes to vendored files
 
 ## ort-wasm-simd-threaded.mjs (onnxruntime-web 1.31.0-dev.20260914-8d85527a0)
-`new WebAssembly.Memory({initial:256, maximum:65536, shared:true})` changed to `maximum:16384`.
+`new WebAssembly.Memory({initial:256, maximum:65536, shared:true})` changed to `maximum:(globalThis.__liaWasmMaxPages||16384)`:
+1 GB by default; the app sets 512 MB on iPhone/iPad (`app/js/speech.js`) and 384 MB for the Piper voice.
 The stock build reserves 4 GB of shared WebAssembly memory up front. iPhones (and some Android
 phones) refuse that reservation, which shows up as
 "no available backend found. ERR: [wasm] RangeError: Out of memory".
@@ -13,3 +14,10 @@ On some phone browsers ONNX Runtime 1.31.0-dev fuses the 8-bit Whisper models' D
 MatMulInteger nodes into MatMulIntegerToFloat and then cannot create the session ("Failed to find args
 for kernel type string 'T3' for node type 'MatMulIntegerToFloat'"). The model files themselves contain no
 fused nodes. Skipping the extended fusions avoids it; measured accuracy and speed are unchanged.
+
+## Versioned engine URLs (app/js/whisper-worker.js)
+On Safari, transformers.js keeps its own permanent copy of `ort-wasm-simd-threaded.mjs` and `.wasm`
+(`env.useWasmCache`, store `transformers-cache`), so phones kept running the unpatched 4 GB version.
+The worker now loads them as `...?v=ENGINE_V` (bump it whenever these files change) and deletes copies
+cached under any other URL. (Turning `useWasmCache` off fixes Safari but makes Chrome hang at engine start.)
+Measured in Chrome: Whisper tiny runs within a 128 MB cap and Whisper base within 192 MB.

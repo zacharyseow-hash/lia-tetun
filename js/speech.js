@@ -11,6 +11,17 @@ export const MODELS = {
   en: { id: 'onnx-community/whisper-base.en', size: 77, label: 'English speech', language: null, small: 'onnx-community/whisper-tiny.en', smallSize: 41 },
   tet: { id: 'onnx-community/whisper-base', size: 77, label: 'Tetun speech (beta)', language: 'indonesian', small: 'onnx-community/whisper-tiny', smallSize: 41 },
 };
+// iPhone/iPad (all iOS browsers use Safari's engine) have tight WebAssembly memory limits.
+export const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_PHONE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent);
+const ENGINE = { maxPages: IS_IOS ? 8192 : 16384, single: IS_PHONE }; // 512 MB on iOS, 1 GB elsewhere
+// Engine version 3: forget fallbacks remembered while the old engine (4 GB reservation) was cached.
+try {
+  if (localStorage.getItem('lia.engineVer') !== '3') {
+    for (const k of ['lia.modelSmall.en', 'lia.modelSmall.tet', 'lia.safeSessions']) localStorage.removeItem(k);
+    localStorage.setItem('lia.engineVer', '3');
+  }
+} catch {}
 // Phones that can't fit the base model fall back to the tiny one (remembered on this phone).
 for (const lang of Object.keys(MODELS)) {
   try { if (localStorage.getItem('lia.modelSmall.' + lang) === '1') { MODELS[lang].id = MODELS[lang].small; MODELS[lang].size = MODELS[lang].smallSize; MODELS[lang].isSmall = true; } } catch {}
@@ -48,7 +59,7 @@ function getWorker() {
 function call(msg, transfer) {
   const id = ++reqId;
   let safe = false; try { safe = localStorage.getItem('lia.safeSessions') === '1'; } catch {}
-  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe }, transfer || []); });
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe, maxPages: ENGINE.maxPages, single: ENGINE.single }, transfer || []); });
 }
 export function onModelProgress(fn) { progressListeners.add(fn); return () => progressListeners.delete(fn); }
 
@@ -57,13 +68,18 @@ export async function loadModel(lang) {
   try { await call({ type: 'load', model: MODELS[lang].id }); modelState[lang] = 'ready'; markDownloaded(lang); }
   catch (e) {
     const m = MODELS[lang];
-    if (!m.isSmall && /memory|backend|allocation|abort/i.test(String(e && e.message))) {
+    const memory = /out of memory|RangeError|allocation|abort/i.test(String(e && e.message));
+    if (!m.isSmall && memory) {
       // Not enough memory for the base model: restart the speech engine and use the tiny model.
       resetWorker();
+      await new Promise(r => setTimeout(r, 1500)); // let the old engine's memory be released
       m.id = m.small; m.size = m.smallSize; m.isSmall = true;
       try { localStorage.setItem('lia.modelSmall.' + lang, '1'); } catch {}
       try { await call({ type: 'load', model: m.id }); modelState[lang] = 'ready'; markDownloaded(lang); return 'small'; }
-      catch (e2) { modelState[lang] = 'error'; throw new Error(`This phone ran out of memory for offline speech (${e2.message}). Close other apps and try again.`); }
+      catch (e2) {
+        modelState[lang] = 'error';
+        throw new Error(/out of memory|RangeError/i.test(e2.message) ? 'This phone ran out of memory for offline speech. Close other apps and Safari tabs, reopen Lia and try again.' : e2.message);
+      }
     }
     modelState[lang] = 'error'; throw e;
   }

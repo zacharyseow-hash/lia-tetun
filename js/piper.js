@@ -80,6 +80,7 @@ export function sentenceToPhonemes(text) {
 // ------------------------------------------------------------ model loading
 let ortP = null;
 function ort() {
+  if (!ortP && /iPhone|iPad|iPod/.test(navigator.userAgent) && !globalThis.__liaWasmMaxPages) globalThis.__liaWasmMaxPages = 6144; // 384 MB on iOS
   if (!ortP) ortP = import('../vendor/ort.wasm.min.mjs').then(m => {
     const o = m.default || m;
     o.env.wasm.wasmPaths = { mjs: new URL('../vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href, wasm: new URL('../vendor/ort-wasm-simd-threaded.wasm', import.meta.url).href };

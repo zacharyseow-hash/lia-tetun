@@ -4,9 +4,20 @@ import { pipeline, env } from '../vendor/transformers.js';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+// Delete engine copies from older versions (e.g. the original one that reserved 4 GB of memory,
+// which phones refuse). Turning the cache off instead makes Chrome hang during engine start-up.
+const purgeStaleEngine = (async () => {
+  try {
+    const c = await caches.open('transformers-cache');
+    for (const req of await c.keys()) if (/\/vendor\/ort-wasm/.test(req.url) && !req.url.endsWith('?v=' + ENGINE_V)) await c.delete(req);
+  } catch {}
+})();
+// ENGINE_V tags the engine files. transformers.js keeps its own permanent copy of them (on Safari
+// it even caches the startup script), so a new tag guarantees an updated engine is actually used.
+const ENGINE_V = '3';
 env.backends.onnx.wasm.wasmPaths = {
-  mjs: new URL('../vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href,
-  wasm: new URL('../vendor/ort-wasm-simd-threaded.wasm', import.meta.url).href,
+  mjs: new URL('../vendor/ort-wasm-simd-threaded.mjs?v=' + ENGINE_V, import.meta.url).href,
+  wasm: new URL('../vendor/ort-wasm-simd-threaded.wasm?v=' + ENGINE_V, import.meta.url).href,
 };
 
 const pipes = new Map();
@@ -21,10 +32,11 @@ let safeSessions = true;
 const FUSION_ERROR = /MatMulIntegerToFloat|kernel type str|KernelDefTypes|Can.t create a session/i;
 
 function makePipe(model, dtype, device, safe) {
+  const level = typeof safe === 'string' ? safe : safe ? 'basic' : null;
   return pipeline('automatic-speech-recognition', model, {
     dtype,
     device,
-    ...(safe ? { session_options: { graphOptimizationLevel: 'basic' } } : {}),
+    ...(level ? { session_options: { graphOptimizationLevel: level } } : {}),
     progress_callback: (e) => {
       if (e.status === 'progress' || e.status === 'done' || e.status === 'initiate') {
         self.postMessage({ type: 'progress', model, file: e.file, loaded: e.loaded, total: e.total, status: e.status });
@@ -33,11 +45,17 @@ function makePipe(model, dtype, device, safe) {
   });
 }
 
-async function getPipe(model, dtype = DEFAULT_DTYPE, device = 'wasm') {
-  const key = model + JSON.stringify(dtype) + device;
+let singleModel = false; // phones: keep only one speech model in memory at a time
+
+async function getPipe(model, dtype = DEFAULT_DTYPE, device = 'wasm', level = null) {
+  await purgeStaleEngine;
+  const key = model + JSON.stringify(dtype) + device + (level || '');
   if (pipes.has(key)) return pipes.get(key);
+  if (singleModel) {
+    for (const [k, other] of pipes) { pipes.delete(k); try { await (await other).dispose(); } catch {} }
+  }
   const p = (async () => {
-    try { return await makePipe(model, dtype, device, safeSessions); }
+    try { return await makePipe(model, dtype, device, level || safeSessions); }
     catch (err) {
       if (safeSessions || !FUSION_ERROR.test(String(err && err.message || err))) throw err;
       safeSessions = true;
@@ -67,12 +85,15 @@ self.postMessage({ type: 'info', threads: env.backends.onnx.wasm.numThreads, iso
 self.onmessage = async ({ data }) => {
   const { type, id, model, audio, language, dtype, device } = data;
   if (data.safe) safeSessions = true; // remembered from an earlier failure on this phone
+  // Memory cap (in 64 KB pages) for the speech engine; must be set before the engine starts.
+  if (data.maxPages && !self.__liaWasmMaxPages) self.__liaWasmMaxPages = data.maxPages;
+  if (data.single) singleModel = true;
   try {
     if (type === 'load') {
-      await getPipe(model, dtype, device);
+      await getPipe(model, dtype, device, data.level);
       self.postMessage({ type: 'ready', id, model });
     } else if (type === 'transcribe') {
-      const asr = await getPipe(model, dtype, device);
+      const asr = await getPipe(model, dtype, device, data.level);
       const t0 = performance.now();
       let text = null, note = null;
       if (data.prompt && language && audio.length <= 16000 * 29) {
