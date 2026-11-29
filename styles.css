@@ -244,3 +244,10 @@ ul.sum li { margin-bottom: 8px; }
 
 details.set-row > summary { cursor: pointer; padding: 4px 0; }
 details.set-row[open] > summary { margin-bottom: 6px; }
+
+/* quick replies (Talk) */
+.quick-row { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.quick-row::-webkit-scrollbar { display: none; }
+.quick { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 16px; padding: 6px 12px; font: 14px var(--font); white-space: nowrap; }
+.quick:active { background: var(--surface-2); }
+.quick small { color: var(--ink-3); margin-left: 4px; }

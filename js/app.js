@@ -71,7 +71,7 @@ function showView(v) {
   if (v === 'listen') renderListen();
   if (v === 'translate' || v === 'talk') updateChips();
   if (v === 'phrases') renderTopics();
-  if (v === 'talk') $('#view-talk').classList.toggle('flip', state.talkFlip);
+  if (v === 'talk') { $('#view-talk').classList.toggle('flip', state.talkFlip); renderQuick(); }
   if (v === 'dict') { renderDict(); setTimeout(() => $('#dictSearch').focus(), 50); }
 }
 
@@ -301,6 +301,28 @@ function commitTalk(dir, text) {
   state.talkLog.push({ dir, src: text, out: r.text, verified: r.verified, t: Date.now() });
   store.addHistory({ src: text, out: r.text, dir });
   if (state.autoSpeak) tts.speak(r.text, outLang(dir)).catch(() => {});
+}
+
+// One-tap replies (all verified phrasebook sentences), shown big in the Tetun half and read aloud.
+const QUICK = [
+  ["Favór ida, ko'alia neineik.", 'Speak slowly'], ['Favór ida, hatete fali.', 'Say it again'], ["Ha'u la komprende.", "I don't understand"],
+  ["Ha'u la hatene.", "I don't know"], ['Obrigadu barak.', 'Thank you'], ['Sin.', 'Yes'], ['Lae.', 'No'], ['Deskulpa.', 'Sorry'], ['Lisensa.', 'Excuse me'],
+];
+function renderQuick() {
+  const row = $('#quickRow'); if (!row) return;
+  const f = tSettings.gender === 'f';
+  row.innerHTML = QUICK.map(([tet, en], i) => {
+    const t = f ? tet.replace('Obrigadu', 'Obrigada') : tet;
+    return `<button class="quick" data-quick="${i}" lang="tet">${esc(en)}<small>${esc(t.replace(/[.!?]$/, ''))}</small></button>`;
+  }).join('');
+}
+function sayQuick(i) {
+  const [tet0, en] = QUICK[i];
+  const tet = tSettings.gender === 'f' ? tet0.replace('Obrigadu', 'Obrigada') : tet0;
+  $('#talkTet .talk-msg').innerHTML = `<p class="t-main" lang="tet">${esc(tet)}</p><p class="t-sub">${esc(en)} · Verified phrase</p>`;
+  $('#talkEn .talk-msg').innerHTML = `<p class="t-sub">Quick reply</p><p class="t-main" style="font-size:20px">${esc(en)}</p>`;
+  state.talkLog.push({ dir: 'en-tet', src: en, out: tet, verified: true, t: Date.now() });
+  tts.speak(tet, 'tet').catch(() => {});
 }
 
 function typeTalk(dir) {
@@ -595,9 +617,10 @@ function bind() {
 
   // delegated clicks
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-tet],[data-word],[data-eng],[data-say-tet],[data-big],[data-use],[data-topic],[data-topic-back],[data-hist-i],[data-close],[data-close-big],[data-set],[data-pack],[data-sim-tet],[data-talk-fix],#clearHist');
+    const t = e.target.closest('[data-tet],[data-word],[data-eng],[data-say-tet],[data-big],[data-use],[data-topic],[data-topic-back],[data-hist-i],[data-close],[data-close-big],[data-set],[data-pack],[data-sim-tet],[data-talk-fix],[data-quick],#clearHist');
     if (!t) return;
     if (t.matches('[data-close]')) return closeSheet();
+    if (t.dataset.quick != null) return sayQuick(+t.dataset.quick);
     if (t.dataset.talkFix && state.lastTalk) return fixSheet(state.lastTalk.dir, state.lastTalk.src, state.lastTalk.r);
     if (t.matches('[data-close-big]')) { $('#bigView').hidden = true; return; }
     if (t.dataset.tet != null) return openWord(t.dataset.tet);
@@ -616,6 +639,7 @@ function bind() {
       if (t.dataset.set === 'tetVoice' && t.dataset.val !== 'system') prepareVoice(t.dataset.val);
       for (const b of t.parentElement.children) { b.setAttribute('aria-selected', String(b === t)); b.setAttribute('aria-checked', String(b === t)); }
       if (state.view === 'translate') { setMicIdle(); runTranslate(); }
+      if (state.view === 'talk') renderQuick();
       return;
     }
     if (t.dataset.pack) return downloadPack(t.dataset.pack, t);
