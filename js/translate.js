@@ -12,6 +12,8 @@ const POS = { n: 'n', v: 'v', vt: 'v', vi: 'v', vti: 'v', aux: 'v', adj: 'adj', 
   excl: 'excl', prep: 'prep', cnj: 'conj', conj: 'conj', con: 'conj', pro: 'pron', pron: 'pron', title: 'n', abbrev: 'n', body: 'n' };
 
 function firstGloss(gloss) {
+  // drop leading grammar abbreviations some entries carry ("vti vloc. ...")
+  gloss = gloss.replace(/^(\s*\b(?:v|vt|vi|vti|vloc|n|adj|adv|advq|prep|cnj|conj|pro|pron|num|excl|aux)\b\.?)+\.?\s+(?=\S)/i, '');
   let g = gloss.replace(/\([^)]*\)/g, '').replace(/"[^"]*"/g, '').split(/[;,]/)[0].trim();
   g = g.replace(/^to\s+/, '').replace(/\s+/g, ' ');
   return g || gloss.trim();

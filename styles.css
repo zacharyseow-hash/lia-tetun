@@ -228,3 +228,8 @@ body:not([data-view="translate"]) .mic-dock { display: none; }
 .ocr-line { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .ocr-line b { display: block; }
 .ocr-line span { color: var(--ink-2); }
+
+/* ---------- long conversations ---------- */
+#view-listen { padding-bottom: 16px; }
+ul.sum { margin: 4px 0 12px; padding-left: 18px; }
+ul.sum li { margin-bottom: 8px; }

@@ -8,9 +8,13 @@ import { fkey, words, levenshtein } from './text.js';
 import { learnedFix, learnedPair } from './learn.js';
 
 export const MODELS = {
-  en: { id: 'onnx-community/whisper-base.en', size: 77, label: 'English speech', language: null },
-  tet: { id: 'onnx-community/whisper-base', size: 77, label: 'Tetun speech (beta)', language: 'indonesian' },
+  en: { id: 'onnx-community/whisper-base.en', size: 77, label: 'English speech', language: null, small: 'onnx-community/whisper-tiny.en', smallSize: 41 },
+  tet: { id: 'onnx-community/whisper-base', size: 77, label: 'Tetun speech (beta)', language: 'indonesian', small: 'onnx-community/whisper-tiny', smallSize: 41 },
 };
+// Phones that can't fit the base model fall back to the tiny one (remembered on this phone).
+for (const lang of Object.keys(MODELS)) {
+  try { if (localStorage.getItem('lia.modelSmall.' + lang) === '1') { MODELS[lang].id = MODELS[lang].small; MODELS[lang].size = MODELS[lang].smallSize; MODELS[lang].isSmall = true; } } catch {}
+}
 // tetLM: rescore Tetun speech with the Labadain word-pair model (tools/train_lm.py) when it can be loaded.
 export const speechSettings = { engine: 'auto', tetProxy: 'indonesian', tetLM: true };
 // Typical everyday Tetun used to prime Whisper toward Tetun words and spelling.
@@ -49,7 +53,25 @@ export function onModelProgress(fn) { progressListeners.add(fn); return () => pr
 export async function loadModel(lang) {
   modelState[lang] = 'loading';
   try { await call({ type: 'load', model: MODELS[lang].id }); modelState[lang] = 'ready'; markDownloaded(lang); }
-  catch (e) { modelState[lang] = 'error'; throw e; }
+  catch (e) {
+    const m = MODELS[lang];
+    if (!m.isSmall && /memory|backend|allocation|abort/i.test(String(e && e.message))) {
+      // Not enough memory for the base model: restart the speech engine and use the tiny model.
+      resetWorker();
+      m.id = m.small; m.size = m.smallSize; m.isSmall = true;
+      try { localStorage.setItem('lia.modelSmall.' + lang, '1'); } catch {}
+      try { await call({ type: 'load', model: m.id }); modelState[lang] = 'ready'; markDownloaded(lang); return 'small'; }
+      catch (e2) { modelState[lang] = 'error'; throw new Error(`This phone ran out of memory for offline speech (${e2.message}). Close other apps and try again.`); }
+    }
+    modelState[lang] = 'error'; throw e;
+  }
+}
+function resetWorker() {
+  try { worker && worker.terminate(); } catch {}
+  worker = null;
+  for (const p of pending.values()) p.reject(new Error('Speech engine restarted'));
+  pending.clear();
+  for (const k of Object.keys(modelState)) if (modelState[k] === 'ready') modelState[k] = 'unknown';
 }
 function markDownloaded(lang) { try { localStorage.setItem('lia.model.' + lang, '1'); } catch {} }
 export function isDownloaded(lang) { try { return localStorage.getItem('lia.model.' + lang) === '1'; } catch { return false; } }
@@ -196,7 +218,7 @@ export function loadTetunLM() {
   })();
   return lmPromise;
 }
-export const lmParams = { lm: 1.0, edit: 1.6, split: 0.8, join: 0.5, alt: 1.5, keep: 1.0, beam: 24 };
+export const lmParams = { lm: 0.5, edit: 1.6, split: 0.3, join: 1.0, alt: 1.5, keep: 3.0, beam: 24, nOne: 8, nA: 2, nB: 6 }; // tuned on models/eval/stt dev clips
 // log10 P(w | p2 p1) with "stupid backoff" (factor 0.4) to pairs, then single words.
 function lmLogP(w, p1, p2) {
   if (p2 && p1) { const c = LM.t[p2 + ' ' + p1 + ' ' + w]; if (c) return Math.log10(c / LM.b[p2 + ' ' + p1]); }
@@ -229,21 +251,21 @@ function correctTetunLM(text) {
   const toks = words(text).map(w => ({ w, k: fkey(w) })).filter(t => t.k);
   const opts = toks.map(() => []); // opts[i] = [{len, ws:[key|null], surf, cost}]
   for (let i = 0; i < toks.length; i++) {
-    const { w, k } = toks[i], known = D.tetFuzzy.has(k);
+    const { w, k } = toks[i], known = D.tetFuzzy.has(k), cap = /^\p{Lu}/u.test(w);
     if (/^\d+$/.test(k)) { opts[i].push({ len: 1, ws: [null], surf: [w], cost: 0 }); continue; }
-    for (const c of lmCands(k, 8)) opts[i].push({ len: 1, ws: [c.w], cost: P.edit * c.d + (known && c.w !== k ? P.alt : 0) });
+    for (const c of lmCands(k, P.nOne)) opts[i].push({ len: 1, ws: [c.w], surf: [c.w === k ? w : null], cap, cost: P.edit * c.d + (known && c.w !== k ? P.alt : 0) });
     if (!known) opts[i].push({ len: 1, ws: [null], surf: [w], cost: P.keep });
     const splits = (s, len, extra) => {
       for (let j = 2; j <= s.length - 1; j++) {
-        for (const a of lmCands(s.slice(0, j), 3)) for (const b of lmCands(s.slice(j), 4))
-          opts[i].push({ len, ws: [a.w, b.w], cost: P.edit * (a.d + b.d) + extra });
+        for (const a of lmCands(s.slice(0, j), P.nA)) for (const b of lmCands(s.slice(j), P.nB))
+          opts[i].push({ len, ws: [a.w, b.w], cap, cost: P.edit * (a.d + b.d) + extra });
       }
     };
     if (k.length >= 4) splits(k, 1, P.split);
     const nx = toks[i + 1];
     if (nx && !/^\d+$/.test(nx.k)) {
       const j = k + nx.k;
-      for (const c of lmCands(j, 3)) opts[i].push({ len: 2, ws: [c.w], cost: P.edit * c.d + P.join });
+      for (const c of lmCands(j, P.nA)) opts[i].push({ len: 2, ws: [c.w], cap, cost: P.edit * c.d + P.join });
       splits(j, 2, P.join); // re-split two heard words elsewhere ("kala e" -> ka lae)
     }
   }
@@ -260,7 +282,10 @@ function correctTetunLM(text) {
         const p1 = keys[keys.length - 1], p2 = keys[keys.length - 2];
         s += P.lm * (x ? lmLogP(x, p1, p2) : Math.log10(0.5 / LM.n) - 0.5);
         keys.push(x || '');
-        out.push(x ? preferredSpelling(x, D.tetFuzzy.get(x)) : o.surf[m]);
+        // keep the heard spelling when it is already a dictionary word; keep its capital letter
+        let sp = x ? preferredSpelling(o.surf?.[m] || x, D.tetFuzzy.get(x)) : o.surf[m];
+        if (m === 0 && o.cap && sp) sp = sp[0].toUpperCase() + sp.slice(1);
+        out.push(sp);
       });
       const ni = i + o.len, sig = keys.slice(-2).join(' ');
       const list = beams.get(ni) || [];
@@ -406,6 +431,7 @@ export async function record(onLevel) {
 }
 /** Raw recogniser output for a recording (before dictionary correction). */
 export async function transcribeRaw(lang, audio) {
+  if (lang === 'tet' && speechSettings.tetLM) await loadTetunLM();
   if (modelState[lang] !== 'ready') await loadModel(lang);
   return whisperTranscribe(lang, audio);
 }
@@ -416,3 +442,65 @@ export function audioQuality(audio) {
   const rms = Math.sqrt(sum / (audio.length / 4));
   return { rms, peak, seconds: audio.length / 16000, tooQuiet: rms < 0.008, clipped: peak > 0.99, tooShort: audio.length < 16000 * 0.6 };
 }
+
+// ---------------------------------------------------------------- continuous listening (long conversations)
+/**
+ * Record continuously and hand back speech in pieces of roughly 6–25 s, cut at pauses,
+ * so a long conversation can be transcribed while it is still going on.
+ * Audio is not kept in memory after each piece is handed over.
+ * Returns { stop(): Promise<void>, seconds() }.
+ */
+export async function stream({ onSegment, onLevel }) {
+  const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx; try { ctx = new AC({ sampleRate: 16000 }); } catch { ctx = new AC(); }
+  const rate = ctx.sampleRate;
+  const src = ctx.createMediaStreamSource(media);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunkSec = 4096 / rate;
+  let seg = [], segRms = [], total = 0, segStart = 0, floor = 0.01, stopped = false;
+  const MIN = 6, MAX = 25, QUIET_CHUNKS = Math.max(2, Math.round(0.5 / chunkSec));
+  const emit = (n) => {
+    const part = seg.slice(0, n);
+    seg = seg.slice(n); segRms = segRms.slice(n);
+    const len = part.reduce((a, c) => a + c.length, 0);
+    if (len < rate * 0.7) { segStart = total - seg.length * chunkSec; return; }
+    const buf = new Float32Array(len); let o = 0; for (const c of part) { buf.set(c, o); o += c.length; }
+    const t0 = segStart, t1 = t0 + len / rate;
+    segStart = t1;
+    onSegment(rate === 16000 ? buf : resample(buf, rate, 16000), { t0, t1 });
+  };
+  proc.onaudioprocess = (e) => {
+    if (stopped) return;
+    const d = new Float32Array(e.inputBuffer.getChannelData(0));
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
+    const rms = Math.sqrt(s / (d.length / 4));
+    floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.995 + rms * 0.005; // slow-moving noise floor
+    seg.push(d); segRms.push(rms); total += chunkSec;
+    if (onLevel) onLevel(rms);
+    const segSec = seg.length * chunkSec;
+    const quiet = Math.max(0.008, floor * 2.2);
+    if (segSec >= MIN && segRms.slice(-QUIET_CHUNKS).every(r => r < quiet)) emit(seg.length);
+    else if (segSec >= MAX) {
+      // no clear pause: cut at the quietest moment in the last 5 seconds
+      const look = Math.round(5 / chunkSec); let best = seg.length - 1, bestR = Infinity;
+      for (let i = Math.max(1, seg.length - look); i < seg.length; i++) if (segRms[i] < bestR) { bestR = segRms[i]; best = i; }
+      emit(best + 1);
+    }
+  };
+  src.connect(proc); proc.connect(ctx.destination);
+  return {
+    seconds: () => total,
+    async stop() {
+      stopped = true;
+      try { proc.disconnect(); src.disconnect(); } catch {}
+      media.getTracks().forEach(t => t.stop());
+      emit(seg.length);
+      try { await ctx.close(); } catch {}
+    },
+  };
+}
+
+/** How common a Tetun word is (word-pair model counts if loaded, else the example corpus). */
+export function wordCount(key) { return (LM && LM.u[key]) || D.freq[key] || 0; }
+export function lmTotal() { return LM ? LM.n : 50000; }

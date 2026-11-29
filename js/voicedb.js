@@ -1,6 +1,6 @@
 // On-phone store for consented Tetun voice recordings (IndexedDB).
 // Nothing here leaves the phone unless the user exports it.
-const DB = 'lia-voice', VER = 1;
+const DB = 'lia-voice', VER = 2;
 let dbp = null;
 
 function open() {
@@ -16,6 +16,9 @@ function open() {
         s.createIndex('status', 'status');
       }
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      // v2: saved long conversations, and their audio when it isn't stored as a training clip
+      if (!db.objectStoreNames.contains('conversations')) db.createObjectStore('conversations', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('convAudio')) db.createObjectStore('convAudio');
     };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
@@ -108,3 +111,17 @@ export async function stats() {
 // ------------------------------------------------------------ meta (learning, settings)
 export async function getMeta(key, fallback) { const v = await tx('meta', 'readonly', s => req(s.get(key))); return v === undefined ? fallback : v; }
 export async function setMeta(key, value) { return tx('meta', 'readwrite', s => req(s.put(value, key))); }
+
+// ------------------------------------------------------------ saved conversations
+export async function saveConversation(c) { await tx('conversations', 'readwrite', s => req(s.put(c))); return c; }
+export async function listConversations() { return (await tx('conversations', 'readonly', s => req(s.getAll()))).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)); }
+export async function getConversation(id) { return tx('conversations', 'readonly', s => req(s.get(id))); }
+export async function putConvAudio(key, float32) { return tx('convAudio', 'readwrite', s => req(s.put(wavBlob(float32), key))); }
+export async function getConvAudio(key) { return tx('convAudio', 'readonly', s => req(s.get(key))); }
+export async function getClip(id) { return tx('clips', 'readonly', s => req(s.get(id))); }
+export async function deleteConversation(id) {
+  const c = await getConversation(id);
+  if (!c) return;
+  await tx('convAudio', 'readwrite', s => Promise.all(c.segments.map((_, i) => req(s.delete(id + ':' + i)))));
+  await tx('conversations', 'readwrite', s => req(s.delete(id)));
+}

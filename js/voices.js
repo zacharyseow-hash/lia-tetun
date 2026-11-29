@@ -97,6 +97,7 @@ export async function renderVoices() {
     <div class="action-list">
       <button class="action" id="vPrompt">${ui.icon('mic')}<span><b>Record phrases</b><small>The speaker reads or repeats Tetun sentences. Each one comes with a checked transcript, the most useful data.</small></span></button>
       <button class="action" id="vFree">${ui.icon('wave')}<span><b>Record free speech</b><small>The speaker talks about a topic (family, farming, their village). You transcribe it later.</small></span></button>
+      <button class="action" id="vConvs">${ui.icon('chat')}<span><b>Long conversations</b><small>Record a whole conversation, get the main points, and find saved conversations.</small></span></button>
       <button class="action" id="vReview">${ui.icon('pencil')}<span><b>Review recordings (${st.toReview})</b><small>Play each one, correct the Tetun text and confirm it. Lia learns from every confirmation.</small></span></button>
       <button class="action" id="vExport">${ui.icon('share')}<span><b>Export for training</b><small>A ZIP of audio, transcripts and anonymous speaker details in standard speech-dataset format.</small></span></button>
     </div>
@@ -112,6 +113,7 @@ export async function renderVoices() {
   $('vPrompt').onclick = () => (V.speaker ? promptSession() : consentFlow());
   $('vFree').onclick = () => (V.speaker ? freeSession() : consentFlow());
   $('vReview').onclick = reviewQueue;
+  $('vConvs').onclick = () => document.querySelector('[data-view="talk"]').click() || document.getElementById('listenBtn').click();
   $('vExport').onclick = exportSheet;
   $('vLearnExport').onclick = backupLearning;
   $('vLearnImport').onclick = restoreLearning;

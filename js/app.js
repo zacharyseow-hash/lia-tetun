@@ -9,6 +9,7 @@ import { escapeHtml as esc, fkey, words } from './text.js';
 import { loadLearning } from './learn.js';
 import { initVoices, renderVoices, collectingFor, saveConversationClip, confirmLastClip, learnTranslation, learnWord, updateChips, V } from './voices.js';
 import { loadImage, readLines, guessLanguage, drawOverlay } from './ocr.js';
+import { initListen, renderListen } from './listen.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -65,6 +66,7 @@ function showView(v) {
   for (const b of $$('.tabs button')) b.toggleAttribute('aria-current', b.dataset.view === v), b.dataset.view === v && b.setAttribute('aria-current', 'page');
   if (v === 'history') renderHistory();
   if (v === 'voices') renderVoices();
+  if (v === 'listen') renderListen();
   if (v === 'translate' || v === 'talk') updateChips();
   if (v === 'phrases') renderTopics();
   if (v === 'talk') $('#view-talk').classList.toggle('flip', state.talkFlip);
@@ -514,6 +516,8 @@ function bind() {
   $('#flipBtn').onclick = () => { state.talkFlip = !state.talkFlip; store.set('talkFlip', state.talkFlip); $('#flipBtn').setAttribute('aria-pressed', String(state.talkFlip)); $('#view-talk').classList.toggle('flip', state.talkFlip); };
   $('#autoSpeakBtn').onclick = () => { state.autoSpeak = !state.autoSpeak; store.set('autoSpeak', state.autoSpeak); $('#autoSpeakBtn').setAttribute('aria-pressed', String(state.autoSpeak)); };
   $('#talkLogBtn').onclick = showTalkLog;
+  $('#listenBtn').onclick = () => showView('listen');
+  $('#listenBack').onclick = () => showView('talk');
 
   // phrasebook, dictionary, history
   $('#phraseSearch').addEventListener('input', () => { if (!$('#phraseSearch').value.trim()) currentTopic = null; renderTopics(); });
@@ -566,6 +570,7 @@ async function boot() {
   catch (e) { $('#micStatus').textContent = "Couldn't load the dictionary. Reload the page."; return; }
   try { await loadLearning(); } catch (e) { console.warn('Learning data unavailable', e); }
   try { await initVoices({ toast, openSheet, closeSheet, icon }); } catch (e) { console.warn('Voice store unavailable', e); }
+  initListen({ toast, openSheet, closeSheet, icon });
   setDir(state.dir);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(() => {
