@@ -14,7 +14,7 @@ const purgeStaleEngine = (async () => {
 })();
 // ENGINE_V tags the engine files. transformers.js keeps its own permanent copy of them (on Safari
 // it even caches the startup script), so a new tag guarantees an updated engine is actually used.
-const ENGINE_V = '3';
+const ENGINE_V = '4';
 env.backends.onnx.wasm.wasmPaths = {
   mjs: new URL('../vendor/ort-wasm-simd-threaded.mjs?v=' + ENGINE_V, import.meta.url).href,
   wasm: new URL('../vendor/ort-wasm-simd-threaded.wasm?v=' + ENGINE_V, import.meta.url).href,
@@ -29,6 +29,8 @@ const DEFAULT_DTYPE = { encoder_model: 'q8', decoder_model_merged: 'q8' }; // 77
 // ("Failed to find args for kernel type string 'T3' ... MatMulIntegerToFloat").
 // Measured on 40 Tetun test clips: same accuracy (0.468 vs 0.471 WER) and speed, so it is the default.
 let safeSessions = true;
+// Engine settings chosen by the app (see ENGINE_CONFIGS in speech.js). Applied once, before the engine starts.
+let defaultLevel = null, cfgApplied = false;
 const FUSION_ERROR = /MatMulIntegerToFloat|kernel type str|KernelDefTypes|Can.t create a session/i;
 
 function makePipe(model, dtype, device, safe) {
@@ -55,7 +57,7 @@ async function getPipe(model, dtype = DEFAULT_DTYPE, device = 'wasm', level = nu
     for (const [k, other] of pipes) { pipes.delete(k); try { await (await other).dispose(); } catch {} }
   }
   const p = (async () => {
-    try { return await makePipe(model, dtype, device, level || safeSessions); }
+    try { return await makePipe(model, dtype, device, level || defaultLevel || safeSessions); }
     catch (err) {
       if (safeSessions || !FUSION_ERROR.test(String(err && err.message || err))) throw err;
       safeSessions = true;
@@ -88,6 +90,13 @@ self.onmessage = async ({ data }) => {
   // Memory cap (in 64 KB pages) for the speech engine; must be set before the engine starts.
   if (data.maxPages && !self.__liaWasmMaxPages) self.__liaWasmMaxPages = data.maxPages;
   if (data.single) singleModel = true;
+  if (data.cfg && !cfgApplied) {
+    cfgApplied = true;
+    if (data.cfg.threads) env.backends.onnx.wasm.numThreads = data.cfg.threads;
+    if (data.cfg.initPages) self.__liaWasmInitPages = data.cfg.initPages; // reserve memory up front: no growth
+    if (data.cfg.level) defaultLevel = data.cfg.level;
+  }
+  if (type === 'load' && data.cfg && data.cfg.testFail) { self.postMessage({ type: 'error', id, model, message: "Can't create a session. (simulated failure for testing)" }); return; }
   try {
     if (type === 'load') {
       await getPipe(model, dtype, device, data.level);

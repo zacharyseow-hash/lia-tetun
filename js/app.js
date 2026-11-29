@@ -404,6 +404,7 @@ async function downloadPack(lang, btn) {
   bar.hidden = false; btn.disabled = true;
   const files = new Map();
   const off = onModelProgress(p => {
+    if (p.status === 'retry') { row.querySelector('small').textContent = p.text; fill.style.width = '100%'; return; }
     if (p.model !== MODELS[lang].id || !p.file) return;
     if (p.total) files.set(p.file, [p.loaded || 0, p.total]);
     let a = 0, b = 0; for (const [x, y] of files.values()) { a += x; b += y; }
@@ -415,7 +416,9 @@ async function downloadPack(lang, btn) {
     row.querySelector('small').textContent = 'Ready offline';
     toast(`${MODELS[lang].label} is ready offline`);
   } catch (e) {
-    row.querySelector('small').textContent = navigator.onLine ? `Download failed: ${e.message}` : 'Connect to the internet to download';
+    const sm = row.querySelector('small');
+    sm.style.whiteSpace = 'pre-line';
+    sm.textContent = navigator.onLine ? `Download failed: ${e.message}` : 'Connect to the internet to download';
   } finally { off(); btn.disabled = false; }
 }
 

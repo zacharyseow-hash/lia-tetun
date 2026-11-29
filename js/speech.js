@@ -15,6 +15,18 @@ export const MODELS = {
 export const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_PHONE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent);
 const ENGINE = { maxPages: IS_IOS ? 8192 : 16384, single: IS_PHONE }; // 512 MB on iOS, 1 GB elsewhere
+// Engine settings, tried in order until one works on this phone; the winner is remembered.
+// Some iPhones fail inside ONNX Runtime ("Could not find OrtValue ...") with the default
+// multi-threaded engine even though desktop Safari works, so safer settings follow.
+export const ENGINE_CONFIGS = [
+  { name: 'standard' },
+  { name: 'no graph rewriting', level: 'disabled' },
+  { name: 'single thread', threads: 1 },
+  { name: 'single thread, memory reserved up front', threads: 1, level: 'disabled', initPages: IS_IOS ? 6144 : 4096 },
+];
+let engineCfg = 0;
+try { engineCfg = Math.min(ENGINE_CONFIGS.length - 1, +(localStorage.getItem('lia.engineCfg') || 0)); } catch {}
+export function engineSetting() { return ENGINE_CONFIGS[engineCfg].name; }
 // Engine version 3: forget fallbacks remembered while the old engine (4 GB reservation) was cached.
 try {
   if (localStorage.getItem('lia.engineVer') !== '3') {
@@ -59,30 +71,50 @@ function getWorker() {
 function call(msg, transfer) {
   const id = ++reqId;
   let safe = false; try { safe = localStorage.getItem('lia.safeSessions') === '1'; } catch {}
-  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe, maxPages: ENGINE.maxPages, single: ENGINE.single }, transfer || []); });
+  let cfg = ENGINE_CONFIGS[engineCfg];
+  try { const f = +(localStorage.getItem('lia.testFailCfgs') || 0); if (engineCfg < f) cfg = { ...cfg, testFail: true }; } catch {}
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); getWorker().postMessage({ ...msg, id, safe, maxPages: ENGINE.maxPages, single: ENGINE.single, cfg }, transfer || []); });
 }
 export function onModelProgress(fn) { progressListeners.add(fn); return () => progressListeners.delete(fn); }
 
 export async function loadModel(lang) {
   modelState[lang] = 'loading';
-  try { await call({ type: 'load', model: MODELS[lang].id }); modelState[lang] = 'ready'; markDownloaded(lang); }
-  catch (e) {
-    const m = MODELS[lang];
-    const memory = /out of memory|RangeError|allocation|abort/i.test(String(e && e.message));
-    if (!m.isSmall && memory) {
-      // Not enough memory for the base model: restart the speech engine and use the tiny model.
-      resetWorker();
-      await new Promise(r => setTimeout(r, 1500)); // let the old engine's memory be released
-      m.id = m.small; m.size = m.smallSize; m.isSmall = true;
-      try { localStorage.setItem('lia.modelSmall.' + lang, '1'); } catch {}
-      try { await call({ type: 'load', model: m.id }); modelState[lang] = 'ready'; markDownloaded(lang); return 'small'; }
-      catch (e2) {
-        modelState[lang] = 'error';
-        throw new Error(/out of memory|RangeError/i.test(e2.message) ? 'This phone ran out of memory for offline speech. Close other apps and Safari tabs, reopen Lia and try again.' : e2.message);
-      }
+  const m = MODELS[lang], attempts = [];
+  const engineError = (e) => /create a session|OrtValue|kernel|RangeError|out of memory|backend|abort|allocat/i.test(String(e && e.message));
+  const short = (e) => String(e && e.message || e).replace(/\/mnt\/[^ ]*\/onnxruntime\//g, '').slice(0, 160);
+  const tryLoad = async () => { await call({ type: 'load', model: m.id }); modelState[lang] = 'ready'; markDownloaded(lang); };
+  const first = engineCfg;
+  for (let ci = first; ci < ENGINE_CONFIGS.length; ci++) {
+    if (ci !== engineCfg) {
+      resetWorker(); engineCfg = ci;
+      for (const fn of progressListeners) fn({ status: 'retry', model: m.id, text: `Trying another engine setting (${ci + 1} of ${ENGINE_CONFIGS.length}): ${ENGINE_CONFIGS[ci].name}…` });
+      await new Promise(r => setTimeout(r, 1200)); // let the previous engine's memory go
     }
-    modelState[lang] = 'error'; throw e;
+    try {
+      await tryLoad();
+      try { localStorage.setItem('lia.engineCfg', String(ci)); } catch {}
+      return ci === first ? undefined : 'setting';
+    } catch (e) {
+      attempts.push(`${m.isSmall ? 'small model, ' : ''}${ENGINE_CONFIGS[ci].name}: ${short(e)}`);
+      if (!engineError(e)) { modelState[lang] = 'error'; throw e; } // e.g. no internet: don't keep trying
+    }
   }
+  // Last resort: the small model with the safest setting.
+  if (!m.isSmall) {
+    resetWorker(); engineCfg = ENGINE_CONFIGS.length - 1;
+    m.id = m.small; m.size = m.smallSize; m.isSmall = true;
+    for (const fn of progressListeners) fn({ status: 'retry', model: m.id, text: 'Trying the smaller speech model…' });
+    await new Promise(r => setTimeout(r, 1200));
+    try {
+      await tryLoad();
+      try { localStorage.setItem('lia.modelSmall.' + lang, '1'); localStorage.setItem('lia.engineCfg', String(engineCfg)); } catch {}
+      return 'small';
+    } catch (e) { attempts.push(`small model, ${ENGINE_CONFIGS[engineCfg].name}: ${short(e)}`); }
+  }
+  modelState[lang] = 'error';
+  const err = new Error('Offline speech could not start on this phone. Please send these details:\n' + attempts.join('\n'));
+  err.attempts = attempts;
+  throw err;
 }
 function resetWorker() {
   try { worker && worker.terminate(); } catch {}

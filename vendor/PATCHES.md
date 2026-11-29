@@ -1,7 +1,7 @@
 # Changes to vendored files
 
 ## ort-wasm-simd-threaded.mjs (onnxruntime-web 1.31.0-dev.20260914-8d85527a0)
-`new WebAssembly.Memory({initial:256, maximum:65536, shared:true})` changed to `maximum:(globalThis.__liaWasmMaxPages||16384)`:
+`new WebAssembly.Memory({initial:256, maximum:65536, shared:true})` changed to `initial:(globalThis.__liaWasmInitPages||256), maximum:(globalThis.__liaWasmMaxPages||16384)`:
 1 GB by default; the app sets 512 MB on iPhone/iPad (`app/js/speech.js`) and 384 MB for the Piper voice.
 The stock build reserves 4 GB of shared WebAssembly memory up front. iPhones (and some Android
 phones) refuse that reservation, which shows up as
@@ -21,3 +21,10 @@ On Safari, transformers.js keeps its own permanent copy of `ort-wasm-simd-thread
 The worker now loads them as `...?v=ENGINE_V` (bump it whenever these files change) and deletes copies
 cached under any other URL. (Turning `useWasmCache` off fixes Safari but makes Chrome hang at engine start.)
 Measured in Chrome: Whisper tiny runs within a 128 MB cap and Whisper base within 192 MB.
+
+## Engine settings fallback (app/js/speech.js ENGINE_CONFIGS)
+Some iPhones fail inside ONNX Runtime while creating the Whisper session ("allocation_planner ... Could not
+find OrtValue with name ...", for tensors that do exist in the model) although desktop Safari and Chrome
+load the same files. The app now tries: standard → no graph rewriting → single thread → single thread
+with memory reserved up front (no growth), then the small model, in fresh workers, and remembers the
+first setting that works (`lia.engineCfg`). If all fail it shows every attempt's error.
